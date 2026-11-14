@@ -1137,6 +1137,8 @@ jobs:
           hero = hero.replace('<section class="home-hero">', '<section class="home-hero" style="grid-template-columns:minmax(0,1fr)">', 1)
           page.write_text(source[:start] + hero + source[end:], encoding="utf-8")
           PY
+      - name: Improve search loading on mobile
+        run: python3 tools/wechat-search/apply.py public
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
