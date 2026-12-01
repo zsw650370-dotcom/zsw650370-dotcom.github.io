@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/deploy.yml
-      - life-stage/index.html
+      - 'life-stage/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -1141,7 +1141,10 @@ jobs:
       - name: Improve search loading on mobile
         run: python3 tools/wechat-search/apply.py public
       - name: Include life-stage quiz
-        run: install -D -m 0644 life-stage/index.html public/life-stage/index.html
+        run: |
+          install -D -m 0644 life-stage/index.html public/life-stage/index.html
+          mkdir -p public/life-stage/assets
+          install -m 0644 life-stage/assets/*.png public/life-stage/assets/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
