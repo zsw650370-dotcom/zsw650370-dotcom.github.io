@@ -1,0 +1,22 @@
+name: Check life-stage quiz
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - life-stage/**
+      - tools/life-stage/browser_check.py
+      - tools/life-stage/simulate.cjs
+      - .github/workflows/life-stage-check.yml
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check seeded score distribution
+        run: node tools/life-stage/simulate.cjs
+      - name: Check Chrome navigation, recovery and export
+        run: python3 tools/life-stage/browser_check.py
