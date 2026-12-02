@@ -6,6 +6,15 @@
 .task[open] summary{color:var(--accent)}.task[open] .pair{color:var(--fg)}.panel p,.panel small{overflow-wrap:anywhere}
 h1:focus:not(:focus-visible){outline:0}.report .lead h1{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.report .lead h1 .badge{flex:none}
 @media(max-width:370px){.atlas{grid-template-columns:repeat(2,1fr)}.intro h1{font-size:35px}.meta{font-size:12px}.panel{padding:17px}.scoreline{gap:6px}}
+/* 易经奖励卡：按稀有度区分边框与流光，翻卡动画遵循减少动效设置 */
+.gcard{position:relative;border-width:2px;animation:flipin .7s ease-out both}
+.gcard.r0{border-color:#5d6b7a}.gcard.r1{border-color:#8fb6d8}.gcard.r2{border-color:#e2bf84;box-shadow:0 0 18px #e2bf8433}
+.gcard.r3{border-color:#e9cf93;box-shadow:0 0 26px #e9cf9355;background:linear-gradient(135deg,var(--panel),#1a2230 60%,#2a2418)}
+.gcard.r3:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#ffe9b830 50%,transparent 65%);background-size:250% 100%;animation:sheen 3.2s linear infinite}
+.cardnote{margin-top:10px;color:var(--gold)}
+.quiet .gcard{background:var(--panel);box-shadow:none;animation:none}.quiet .gcard:after{display:none}
+@keyframes flipin{from{opacity:0;transform:perspective(900px) rotateY(80deg)}}
+@keyframes sheen{from{background-position:150% 0}to{background-position:-100% 0}}
 </style><noscript><style>header nav{display:none}header .brand{pointer-events:none}</style></noscript></head><body><header><div class="wrap"><button class="brand" id="home" aria-label="人生升级系统首页"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor"><path d="m18 1 15 8v18l-15 8-15-8V9z M6 25l10-17 12 18H8l9-12 7 12"/></svg>人生升级系统</button><nav><button id="guide">阶段图鉴</button><button id="help">测试说明</button></nav></div></header><main id="app"><section class="hero"><div class="intro"><div class="eyebrow">乾卦六爻 · 修行试炼</div><h1>你的修行，<br>到了哪一境？</h1><p>通过 20 个生活场景，分别了解你的人生阶段、处理问题能力和当下心境，获得自己的修炼清单。</p><p class="meta">约4分钟 · 共20题 · 无需登录</p><noscript><p>答题需要 JavaScript。请在浏览器设置中启用 JavaScript，再刷新本页开始测试。</p></noscript></div></section></main><footer>本测试仅供娱乐和自我思考，不构成专业建议；答题数据只存在本地。</footer><dialog id="modal"><button class="close" aria-label="关闭">关闭 ×</button><div id="content"></div></dialog><div id="msg" role="status"></div><script>
 
 // 集中配置：题目选项的内部序号仅用于计分，展示顺序每轮洗牌。
@@ -37,27 +46,27 @@ const DATA={
 };
 // A 的六个选项依次对应六个处境。位置与阶段的映射在展示层打散。
 function add(group,title,options,extra={}){DATA.questions.push({group,title,options:options.split('|'),...extra})}
-add('人生阶段','周日晚上，朋友发消息问：“这阵子你一有空就在忙啥？”哪句最像你的实话？','今天去球场，明天学剪视频，还在挨个试|看来看去还是喜欢这一样，最近每周都在练|靠那点拿手活儿过得挺稳，最近又有人回头找我|原来的安排有了变化，这阵子光顾着重新安顿|自己动手的时间少了，常要张罗好几个人一起做事|前阵子忙的事已经交接好了，这周空了两晚给自己');
-add('人生阶段','翻到去年今天的照片，朋友问：“这一年，你日子里最大的变化是什么？”','第一次自己去办以前总有人帮忙的事|去年什么都想学，今年固定跟着一位老师练|以前得开口找机会，现在有人主动找我帮忙|原本一直搭伴的人换了，我也换了生活节奏|以前只管自己那一份，现在几个人的安排得由我协调|以前什么都得我到场，现在我偶尔缺席，大伙也照常办');
-add('人生阶段','大家在群里约周末见面。按你最近的情况，熟人最可能怎么说你？','“第一次来的话，我在门口等你。”|“你周六又有固定的课吧？我们约课后。”|“上次你弄的那个真好用，回头再帮我看看？”|“你最近刚换了安排，哪天方便就哪天来。”|“你最清楚谁能帮上忙，帮我们把人凑齐吧。”|“这回让我们张罗，你就空手来吃饭。”');
-add('人生阶段','想想最近一次你说“这个我先不去了”。当时最像哪种情况？','本来就只想体验一回，还想去看看别的|刚选定一件要学的事，两个时间撞了|手里有答应别人的活儿，再接就做不完|生活里有件大事变了，有些旧约定得先放下|大家只能凑出一天，我帮忙砍掉了不急的一项|接手的人已经能独立办好，我也乐得空出这个周末');
-add('人生阶段','假如今晚要在冰箱上贴一张“下个月的事”，哪句话你现在就写得出来？','“先去附近两家体验一下，再说喜欢哪家。”|“每周三去练，先把入门那几招弄熟。”|“把答应人家的几样东西按日子做好。”|“原来的计划走不通，先用两个星期试试新的。”|“把几个人叫齐，分好工，以后每周都能办下去。”|“把最后一件事交代清楚，留几天给自己随意安排。”');
-add('人生阶段','周末没人催，你还是愿意出门忙一趟。回想最近那一次，是什么把你叫出门的？','附近有个没尝试过的活动，想去看个新鲜|上回学的东西刚有点手感，想趁热再练一次|有人惦记着我做的东西，我答应了今天带过去|前段时间日子有点乱，想把以前的一个小习惯捡回来|几个朋友想长期做同一件事，我去把第一场张罗起来|有人已经接手以前的事，我终于能按自己喜欢的节奏逛一圈');
+add('人生阶段','最近有人问你：“你现在在忙什么？”你心里真实的反应是？','含糊带过，其实自己也还在摸索，不太想展开|能讲清大方向，只是成绩还拿不出手|能讲出几样成绩，但心里清楚现在的位置还不算稳|刚经历一次变故，正在重新安排，不太想细说|我说的多半是“我们”在做的事，我更像在把大家的力气攒到一处|讲不讲都行，我很清楚自己在做什么，也不急着被理解');
+add('人生阶段','回头看过去一年，哪一句话最贴近你？','大部分时间在观望和积累，几乎没人注意到我|终于找到一条想走的路，开始一点点往下扎根|事情在变好，同时压力和变数也在变多|遇到一次让我很难受的变故，被迫重新取舍和定位|我开始被人请去拿主意，要考虑的不再只有自己|该放下的放下了不少，日子比从前松，但并不空');
+add('人生阶段','身边的人现在怎么看你？','多数人没怎么把我放在心上，也有人不太看好我|有人开始注意到我的努力，我也慢慢有了信心|有人开始依赖我，也有人眼红、拆台，让我更谨慎|有些人渐渐疏远了，也有人在这时候留了下来|常有人来问我的意见，可我更在意自己定的标准守住没有|该被看见时我不躲，不被看见我也不急，与人相处更自在了');
+add('人生阶段','说到人生里的重大挫折或取舍，你现在的状态更接近？','还没经历过真正的大挫折，现在更多是在攒本钱|有过小跟头，但总体顺着目标往前走|一切在往上走，可我反而更担心暗处有风险|正在经历，靠咬牙撑着，还没完全缓过来|熬过来了，也做了取舍，现在轻装上阵，想做更大的事|起落都经历过，对得失已经看得比较淡');
+add('人生阶段','说到你现在的目标（学业、工作、事业或其他都算），最贴近的是？','还在找，试了几样，没有定下来|有方向了，但还在验证对不对|目标明确，正在拼命推进，偶尔会怀疑值不值|原来的目标动摇了，正在判断要守还是要换|目标比以前更远更大，不再只是为了自己|目标已经没那么硬，我更在意过程是否合于本心');
+add('人生阶段','让你持续做事的最大动力，更像哪一种？','想证明自己，不想被人看扁|想把一件事真正做扎实，做出点样子|想守住已经得到的，也想把成绩再往上推一步|想把这一关挺过去，不想让这次变故白白发生|想让身边的人和事因为我变得更好|做事本身就让我踏实，结果随缘');
 function ability(title,options,pair,weights){add('处理问题',title,options,{pair,weights})}
-ability('去车站接朋友，刚到站就收到消息：“我从另一个出口出来了，手机只剩一点电。”你先做什么？','先往另一个出口跑，路上再找他|趁还有电约定一个看得见的店招，直接去那里|先把几个出口的位置看明白，再决定什么时候动身|留在原出口，等他下一条消息',[0,1],[[1,3],[3,3],[3,1],[0,0]]);
-ability('朋友来家里吃面，你打开橱柜才发现面条不够。你会怎么接着做？','看看还有什么主食，问大家想吃哪种，分头准备|用剩米饭添一锅炒饭，做好再端出去|在群里说可能要晚点开饭，等大家回话|先等等，看有没有人来时顺手带吃的',[2,3],[[3,3],[3,1],[1,2],[0,0]]);
-ability('合住的人在群里问：“怎么又是我倒垃圾？”昨天其实是你倒的。你看到消息会怎么回？','等火气过去，说清昨天谁倒了，再问今天怎么分|立刻回一长串，把这几天谁倒的逐条对清楚|先把手机放下去洗个脸，今天暂时不接这句话|打了几行又删掉，一直盯着群里有没有人替我说话',[4,3],[[3,3],[1,3],[3,0],[0,0]]);
-ability('明早要带一张纸质表格，你下楼才发现常去的打印店关门了。接下来呢？','打电话确认另一家还营业，把文件发去，今晚取|沿街一家家走过去，碰到开门的就印|问邻居和朋友哪里能印，把地址留到明早用|先把文件留在手机里，到明早看情况',[1,2],[[3,3],[3,1],[1,3],[0,0]]);
-ability('拼单快截止了。你只缺洗衣液，再凑三样就能减二十块，群里一直在催。你怎么选？','把群静音一分钟，算算只买需要的东西实际付多少|怕错过优惠，先按最大折扣凑齐下单|先放下手机缓一缓，买哪些等心里不急了再看|一会儿加一件一会儿删一件，眼看着倒计时走完',[0,4],[[3,3],[2,1],[0,3],[0,0]]);
-ability('跟朋友约好看电影，你到了才发现自己走错了商场，离开场还有二十分钟。你先做什么？','站定查一眼路线，把靠谱的到达时间发给朋友再出发|一边往外跑一边发“我马上到”，路上再查要多久|先找地方坐一会儿，缓过这阵着急再想怎么过去|反复看票根和时间，脑子里一直转着“怎么会走错”',[1,4],[[3,3],[3,1],[0,3],[0,0]]);
-add('想法·心境','你照着家里的老做法烧了道菜，一桌人吃得盘子见底。收盘子时，哪一刻你最回味？','有人又添了一碗，还点名让我下次再做|以前觉得家里人随手一炒，现在想问问他们当年怎么学的|锅盖刚掀开的那股香味，我自己也忍不住先尝了一口');
-add('想法·心境','下班或放学经过一家旧书店，一本翻旧的书让你停了下来。哪句话最像你？','找这本找了好久，这个价带回去真值|页边密密麻麻的字，让我好奇上个读者当时在想什么|站在书架边读了两页，刚好读到一段喜欢的');
-add('想法·心境','和朋友爬到半山腰，雾把山顶遮住了。坐下来喝水时，你最惦记什么？','再走一段就能到顶，想给这趟留张登顶照|刚才有人一路等我，下次同行我也想照顾一下别人的步子|脚边的草叶挂着水珠，坐在这儿喝口水刚刚好');
-add('想法·心境','周末整理手机相册，只能挑一张夜市照片洗出来。你会拿哪张？','套圈套中奖品那张，想起当时周围人都在给我叫好|摊主和女儿交班那张，想起那晚聊到一家人怎么分担生意|雨刚停、路灯映在水洼里那张，我当时站着看了好一会儿');
-add('易经情景','邻居想在周日的小集市给你留半张桌子，摆你做的小东西。你挺想去，可手上只有两件成品。你怎么回？','谢谢他，这回就把位置让给别人吧|先把消息留着，等东西做多一点再回|问问摊位要带什么，听完再想去不去|今晚前答复，先拿两件试摆，剩下的准备列在清单上',{points:[0,1,2,3],source:'乾卦 · 时机'});
-add('易经情景','同龄朋友跟你差不多时候开始学拍照，现在常有人请他拍全家福。你也想拍好，最可能怎么做？','相机先收起来，这阵子干脆不拍了|给他的照片点个赞，先去刷点别的|翻翻他最早的照片，看看构图是从哪次开始变的|约他散步时带上相机，问问他第一次怎么让一家人自然地看镜头',{points:[0,1,2,3],source:'谦卦 · 心态'});
-add('易经情景','你练了一个月包饺子，下锅还是老破皮。这个周末又要包，你打算怎么办？','觉得自己就是学不会，以后就买现成的吧|还按原来的手法，再包一盘碰碰运气|先看几只破口都在哪儿，记下来，下次有空再试|捞一只看是边没捏紧还是馅太多，改一个地方，先下三只试试',{points:[0,1,2,3],source:'困卦 · 逆境'});
-add('易经情景','你背了几个月外语单词，旅行时想问“末班车几点”，熟悉的词却拼不成一句话。回来后怎么练？','原来的打卡已经坚持这么久了，照旧往下背|把词本和打卡记录全删了，从第一课重学|先试着录一段问路对话，听听自己卡在哪儿|从旧词本挑出能用的词，这周拿问路、买票两段对话来练',{points:[1,1,2,3],source:'恒卦、革卦 · 变通'});
+ability('三件事同时在催你，每件都说紧急，而你的时间只够做好一件。你会？','先把三件事各自的真实后果和截止点问清楚，再决定先做哪件|凭直觉挑最容易出成果的先做，边做边调整|都应下来，尽量每件做一点|先列清单反复排序，排到心里踏实了才动手',[0,1],[[3,2],[1,3],[0,1],[2,0]]);
+ability('你要做一件一个人完成不了的事，手边资源又有限。你会？','先盘点自己已有的人脉、工具和时间，再去补缺的那一块|直接去找最合适的人，把事情和对方的好处讲清楚，请他加入|先自己硬做出一个雏形，再拿给别人看|觉得资源不够就先放一放，等条件好了再开始',[2,3],[[3,1],[2,3],[2,1],[1,0]]);
+ability('你很用心做的一件事，被人当面指出了明显的问题。你的第一反应是？','心里一紧，但先听完，回头把能改的部分改掉|表面平静，心里反复回放好几天，影响后面的状态|马上解释和反驳，先把自己的立场讲清楚|把意见当成信息，先分清哪些是事实、哪些是情绪，再决定改不改',[4,1],[[2,3],[1,1],[0,2],[3,2]]);
+ability('你发现自己现在走的路可能不太适合自己，但已经投入了不少时间。你会？','先在小范围试一条新路，旧的暂时不丢|咬牙走到底，投入都花了，不想白费|找几位走过类似路的人聊聊，再做判断|全部推翻重来，越早越好',[0,2],[[3,2],[0,1],[2,3],[1,0]]);
+ability('和一个很重要的人（家人、伙伴或上级）在关键问题上意见严重不一致。你会？','先把情绪放一放，约个时间，把各自的顾虑摊开谈|先顺着对方，不想把关系搞僵，事后自己憋着|当场把理由讲到对方无法反驳为止|先各自冷静几天，想清楚自己真正在意什么，再主动去谈',[3,4],[[3,2],[1,0],[1,1],[2,3]]);
+ability('计划好的重要事情，临门一脚突然出了你完全没预料到的变故。你会？','先稳住，确认哪些已经确定、哪些还能挽回，再重排计划|先找信得过的人说一说，把心里的乱倒出来，再回头重排|很受打击，需要一段时间才能重新振作|告诉自己“这是天意”，不再多做努力',[0,4],[[3,2],[2,3],[1,0],[0,1]]);
+add('想法·心境','朋友突然升职了（或做成了一件大事），消息传来的那一刻，你的第一反应是？','替他高兴，同时下意识算了算自己和他的差距|想知道他做对了什么，这对我有没有借鉴意义|由衷为他高兴，然后该干嘛干嘛，这事没怎么扰动我');
+add('想法·心境','假期突然多出一整周空闲，没有任何安排。你最先想到的是？','趁机补一门能加分的课，或把拖着的目标往前推一大步|想想接下来半年该怎么走，也许陪陪家人、和重要的人聊聊|什么都不安排，睡到自然醒，今天想做什么就做什么');
+add('想法·心境','你做成了一件很有成就感的事，却没有人注意到。你心里真实的感受是？','有点失落，希望被人看见，不然总觉得缺了点什么|会想：我为什么这么在意被看见？这件事对我究竟意味着什么|做成了就是做成了，我自己知道就够了，别人知道也不排斥');
+add('想法·心境','如果让你给“成功”下一个定义，你更接近哪一种？','有钱、有地位、有选择权，活得比大多数人更体面|对得起自己的责任和承诺，能帮到身边的人，也不断变得更好|内心安定，做喜欢也值得的事，不被得失牵着走，但也不躲避生活');
+add('易经情景','有个不错的机会摆在面前，但你觉得自己还没准备好，对方只给你一周回复。你会？','立刻答应，边做边补课|先判断缺的那一块一周内能不能补到够用：能补就接，不能就坦白说明并争取延期|婉拒，等自己真正准备好了再说|拖到最后一天再决定',{points:[1,3,2,0],source:'乾卦 · 时机'});
+add('易经情景','和你同龄的人，明显比你更早拿到了你想要的成绩。你会怎么处理自己的心情？','主动联系对方，请教他走过的路和踩过的坑|暗暗较劲，非要在某方面超过他|刻意不去看他的消息，眼不见为净|告诉自己各有各的节奏，继续过自己的日子，只是心里偶尔还会被刺一下',{points:[3,1,1,2],source:'谦卦 · 心态'});
+add('易经情景','你连续努力了一个月，几乎看不到成果。你会？','照原来的方法继续，相信量变总会引起质变|停下来做一次复盘，调整方法，再坚持一个月|找人聊聊，听听别人的看法，再决定要不要调整|开始怀疑自己是不是不适合，考虑放弃',{points:[1,3,2,0],source:'困卦 · 逆境'});
+add('易经情景','你坚持了很久的一件事，最近发现方向可能不太对。你会？','沉没成本太大了，再硬撑一阵看看|立刻全部推翻，重新开始|先盘点哪些积累可以保留、哪些必须改，再小步调整方向|不愿多想，该怎么样就怎么样',{points:[1,1,3,0],source:'恒卦 · 变通'});
 
 // 每行依次为任务名、行动、验收凭据。
 DATA.taskRows=[
@@ -115,7 +124,7 @@ function score(answers,age){
  const winners=arr=>arr.map((v,i)=>v===Math.max(...arr)?i:-1).filter(i=>i>=0);
  const tied=winners(votes),adj=tied.find(i=>tied.includes(i+1)),stage=adj??tied[0];
  const realms=winners(mind),v=sums.map((x,i)=>100*x/max[i]),weak=v.indexOf(Math.min(...v)),high=v.indexOf(Math.max(...v));
- const power=mean(v)*.8+yi/12*20,index=stage*8+power*.6,base=interp(age,peerCurve),d=index-base,tier=d< -6?0:d<=6?1:d<=14?2:3;
+ const power=mean(v)*.8+yi/12*20,index=stage*8+power*.6,base=interp(age,peerCurve),d=index-base,tier=d< -6?0:d<=6?1:d<=18?2:3;
  // 三类变体的匹配度只读取能力：冲锋看行动与恢复落差，稳健看资源与适中执行，寻路看行动与方向落差。
  const fit=[(v[1]+100-v[4])/2,(v[2]+100-Math.abs(v[1]-50)*2)/2,(v[1]+100-v[0])/2];
  const candidates=winners(fit),evidence=[v[1],v[2],100-v[0]],best=Math.max(...candidates.map(i=>evidence[i])),variants=candidates.filter(i=>evidence[i]===best);
@@ -164,10 +173,10 @@ function radar(ctx,w,values,quiet=false){
 }
 
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal'),pad=n=>String(n).padStart(2,'0');
-const key='life.cultivation.everyday.v1',reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const key='life.cultivation.everyday.v2',reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let db={draft:null,last:null},state=null,screen='',busy=false,timer=0,observer,blobUrl='';
 function valid(s,complete=false){return s&&Number.isInteger(s.age)&&s.age>=16&&s.age<=60&&['男','女','不透露'].includes(s.gender)&&Number.isInteger(s.i)&&s.i>=0&&s.i<20&&Array.isArray(s.orders)&&s.orders.length===20&&s.orders.every((o,i)=>Array.isArray(o)&&o.length===DATA.questions[i].options.length&&new Set(o).size===o.length&&o.every(v=>Number.isInteger(v)&&v>=0&&v<o.length))&&Array.isArray(s.answers)&&s.answers.length<=20&&s.answers.length>=s.i&&(!complete||s.answers.length===20)&&s.answers.every((a,i)=>Number.isInteger(a)&&a>=0&&a<s.orders[i].length)}
-try{const obj=JSON.parse(localStorage.getItem(key));if(valid(obj?.draft))db.draft=obj.draft;if(valid(obj?.last,true))db.last=obj.last;else{const previous=JSON.parse(localStorage.getItem('life.cultivation.v1'));if(valid(previous?.last,true))db.last=previous.last}}catch{}
+try{const obj=JSON.parse(localStorage.getItem(key));if(valid(obj?.draft))db.draft=obj.draft;if(valid(obj?.last,true))db.last=obj.last;}catch{}
 let storageWarningShown=false;
 function saveDb(){
  try{localStorage.setItem(key,JSON.stringify(db))}
@@ -183,8 +192,8 @@ function preview(i){const s=DATA.stages[i];pop(s[0]+' · '+s[4],`<div class="por
 document.addEventListener('click',e=>{let b=e.target.closest('[data-stage]');if(b)preview(Number(b.dataset.stage))});
 function home(){show('home',`<section class="hero"><canvas id="art" aria-hidden="true"></canvas><div class="intro"><div class="eyebrow">乾卦六爻 · 修行试炼</div><h1>你的修行，<br>到了哪一境？</h1><p>叮！山门已开。把最近的生活带进二十个场景，领取属于你的境界判词与升级任务。</p><button id="start" class="primary">${db.draft?'继续试炼 · 第'+(db.draft.i+1)+'题':'开启我的试炼'}　→</button>${db.last?'<button id="last">上次档案</button>':''}<span class="meta">约4分钟 · 共20题 · 无需登录</span></div></section><section id="atlas"><div class="heading"><h2>六境图鉴</h2><small>点选境界，查阅修行策略</small></div><div class="atlas">${DATA.stages.map(tile).join('')}</div></section>`);const c=$('#art');drawMountain(c);if(window.ResizeObserver){let last=c.clientWidth+':'+c.clientHeight;observer=new ResizeObserver(()=>{const size=c.clientWidth+':'+c.clientHeight;if(size!==last){last=size;drawMountain(c)}});observer.observe(c)};$('#start').onclick=()=>{if(db.draft){state=db.draft;question()}else profile()};if(db.last)$('#last').onclick=()=>report(db.last)}
 $('#home').onclick=home;$('#guide').onclick=()=>{if(screen==='home'){$('#atlas').scrollIntoView({block:'center'});$('#atlas button').focus({preventScroll:true})}else pop('六境图鉴','<div class="atlas" style="grid-template-columns:repeat(3,1fr)">'+DATA.stages.map(tile).join('')+'</div>')};
-$('#help').onclick=()=>pop('测试说明','<p>按最近一年的真实经历作答。6道处境题决定人生阶段，6道应变题和4道易经情景题计算能力，另4道想法题描绘当下心境。</p><p>选完自动前进，上一题可以改选。年龄仅用于趣味参照，性别只用于称呼。三条线可以自由组合。</p><p>《周易》在这里提供哲理启发，不用于占卜或预测命运。</p>');
-function profile(edit=false){const s=edit?state:null;show('profile',`<form class="narrow panel fade"><div class="eyebrow">试炼登记</div><h1>立下修行档案</h1><p class="sub">年龄用来查找同龄参照，称呼随你选。</p><label class="field">年龄（16–60岁）<input name="age" type="number" min="16" max="60" step="1" inputmode="numeric" placeholder="填入周岁" required value="${s?.age??''}"></label><label class="field">性别<select name="gender">${['不透露','女','男'].map(g=>'<option '+(g===s?.gender?'selected':'')+'>'+g+'</option>').join('')}</select></label><div class="actions"><button class="primary">进入第一题　→</button><button type="button" id="back">返回首页</button></div></form>`);$('#back').onclick=home;$('form').onsubmit=e=>{e.preventDefault();let f=e.target;state=s||{i:0,orders:DATA.questions.map(q=>shuffle(q.options.length)),answers:[]};state.age=Number(f.age.value);state.gender=f.gender.value;db.draft=state;saveDb();question()}}
+$('#help').onclick=()=>pop('测试说明','<p>按最近一年的真实经历作答，没有标准答案，请选最像现在的你，而不是你想成为的人。6道处境题决定人生阶段，6道应变题和4道易经情景题计算能力，另4道想法题描绘当下心境。</p><p>选完自动前进，上一题可以改选。年龄仅用于趣味参照，性别只用于称呼。三条线可以自由组合。</p><p>《周易》在这里提供哲理启发，不用于占卜或预测命运。</p>');
+function profile(edit=false){const s=edit?state:null;show('profile',`<form class="narrow panel fade"><div class="eyebrow">试炼登记</div><h1>立下修行档案</h1><p class="sub">年龄用来查找同龄参照，称呼随你选。题目没有标准答案，选最像现在的你就好。</p><label class="field">年龄（16–60岁）<input name="age" type="number" min="16" max="60" step="1" inputmode="numeric" placeholder="填入周岁" required value="${s?.age??''}"></label><label class="field">性别<select name="gender">${['不透露','女','男'].map(g=>'<option '+(g===s?.gender?'selected':'')+'>'+g+'</option>').join('')}</select></label><div class="actions"><button class="primary">进入第一题　→</button><button type="button" id="back">返回首页</button></div></form>`);$('#back').onclick=home;$('form').onsubmit=e=>{e.preventDefault();let f=e.target;state=s||{i:0,orders:DATA.questions.map(q=>shuffle(q.options.length)),answers:[]};state.age=Number(f.age.value);state.gender=f.gender.value;db.draft=state;saveDb();question()}}
 function question(){const i=state.i,q=DATA.questions[i];show('quiz',`<section class="narrow panel fade"><div class="qhead"><span class="eyebrow">${q.group}</span><span>${pad(i+1)} / 20</span></div><div class="meter" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="20" aria-valuenow="${i+1}"><i style="width:${i*5}%"></i></div><h1 style="font-size:clamp(23px,3vw,33px)">${q.title}</h1>${state.orders[i].map((a,n)=>`<button class="opt ${state.answers[i]===a?'chosen':''}" aria-pressed="${state.answers[i]===a}" data-answer="${a}"><b>${String.fromCharCode(65+n)}</b>${q.options[a]}</button>`).join('')}<button id="prev">←　${i?'上一题':'基础信息'}</button></section>`);requestAnimationFrame(()=>{if(screen==='quiz')$('.meter i').style.width=(i+1)*5+'%'});$('#prev').onclick=()=>{if(busy)return;if(i){state.i--;saveDb();question()}else profile(true)};app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(busy)return;busy=true;state.answers[i]=+b.dataset.answer;app.querySelectorAll('.opt').forEach(o=>o.classList.toggle('chosen',o===b));if(i<19)state.i++;else{db.last=state;db.draft=null}saveDb();timer=setTimeout(()=>i===19?calculate():question(),reduced()?1:160)})}
 function calculate(){show('compute','<section class="narrow panel"><div class="eyebrow">结算试炼</div><h1>系统计算中…</h1><p>归整处境线索，绘制能力雷达，整理修炼任务。</p><div class="load"></div></section>');timer=setTimeout(()=>report(state),reduced()?10:1050)}
 const tiers=['蓄力中','中等','偏上','超越同龄'];
@@ -207,6 +216,14 @@ function interpret(s,r){
  const secret=s.orders.every((o,i)=>o.indexOf(s.answers[i])===s.orders[0].indexOf(s.answers[0]));
  return {st,weak,next,variant,traits,transition,comment,combo,tasks,secret}
 }
+const rarity=['普通卡','精良卡','稀有卡','传说卡'];
+function rewardCard(r,st,next,weak){
+ // 目标句：有下一阶段就用下一阶段的爻辞；合体期没有下一阶段，改用乾卦用九
+ const tgt=next||['','见群龙无首，吉','','','','用九','不以首领自居，让每个人各安其位，这是收放自如的吉祥。'];
+ const act=DATA.taskRows[next?r.stage+1:5][0];
+ const hidden=r.tier===3?'<p class="cardnote"><b>隐藏寄语</b>　走在前面时，别忘了回头等一等自己的节奏。</p>':'';
+ return '<section class="panel gcard r'+r.tier+'"><div class="eyebrow">易经奖励卡 · '+rarity[r.tier]+'</div><h2>'+(next?'冲击'+next[0]+'的一句话':'终章寄语')+'</h2><blockquote><p class="verse">'+tgt[1]+'</p><small>《周易》乾·'+tgt[5]+'</small><p>'+tgt[6]+'</p></blockquote><blockquote><p class="verse">'+weak[0]+'</p><small>《周易》'+weak[1]+'</small><p>'+weak[2]+'</p></blockquote><p><b>冲击小动作</b>　'+act[0]+'：'+act[1]+'</p><small>完成标志：'+act[2]+'</small>'+hidden+'</section>'
+}
 const note='同龄参照为预设基准的趣味估算，非真实统计',support='状态低落时，和信任的人聊聊或寻求专业支持是有用的。';
 function report(s){const r=score(s.answers,s.age),m=interpret(s,r),{st,weak,next,variant,transition,comment,combo,tasks}=m,quiet=r.realms.includes(2)&&r.realms.length===1;
  const extra=r.tier===3?' · 领先约'+r.years+'年':'';
@@ -215,7 +232,7 @@ function report(s){const r=score(s.answers,s.age),m=interpret(s,r),{st,weak,next
  <section class="panel"><div class="eyebrow">想法·心境 / 你当下的视角</div><h2>${r.realms.map(i=>DATA.realms[i][0]).join(' / ')}</h2>${r.realms.map(i=>{let [,a,b,c]=DATA.realms[i];return '<blockquote>'+a+'</blockquote><p>'+b+'</p><p><b>本境修炼任务</b>　'+c+'</p>'}).join('')}<small>三境不是一次通关，人会在不同事情上来回。</small></section>
  <section class="panel"><div class="eyebrow">同龄参照 · ${s.age}岁</div><h2>${tiers[r.tier]}${extra}</h2><p>综合成长指数 <b>${round(r.index)}</b>　同龄基准 ${round(r.base)}　差值 ${r.d>=0?'+':''}${round(r.d)}</p><small>阶段进度 ${r.stage*20} × 40% ＋ 能力分 × 60%。${note}。${r.tier===3&&r.over?'超出表内上限时沿末段斜率估算，最多显示10年。':''}</small><blockquote><b>组合解读</b><p>${combo}</p></blockquote></section>
  <section class="panel"><div class="eyebrow">${r.stage===5?'终章任务':'系统任务'}</div><h2>${st[4]}的修炼清单</h2><p class="sub">本轮重点 · ${DATA.dims[r.weak]}。</p>${tasks.map(([n,a,b],i)=>`<details class="task" ${i===0?'open':''}><summary>${pad(i+1)}　${n}</summary><p>${a}</p><p><b>完成标志</b>　${b}</p></details>`).join('')}</section>
- <section class="panel"><div class="eyebrow">${next?'下一阶段解锁条件':'终章圆满条件'}</div><h2>${next?next[0]:'归山传灯'}</h2><p>${st[11]}</p></section>${m.secret?'<aside class="panel"><h2>系统故障·隐藏结局</h2><p>二十次落子都在同一格。系统盯着按钮看了半天：道友，你练的是一指禅？</p></aside>':''}
+ <section class="panel"><div class="eyebrow">${next?'下一阶段解锁条件':'终章圆满条件'}</div><h2>${next?next[0]:'归山传灯'}</h2><p>${st[11]}</p></section>${rewardCard(r,st,next,weak)}${m.secret?'<aside class="panel"><h2>系统故障·隐藏结局</h2><p>二十次落子都在同一格。系统盯着按钮看了半天：道友，你练的是一指禅？</p></aside>':''}
  <div class="actions"><button id="poster" class="primary">保存结果长图</button><button id="retry" class="secondary">重新测试</button><select id="tone" aria-label="分享文案风格"><option>幽默</option><option>走心</option><option>挑战朋友</option></select><button id="share" class="secondary">复制分享文案</button></div></article>`,quiet);
  radar($('.radar').getContext('2d'),600,r.v,quiet);const num=$('[data-count]'),t=performance.now();function count(now){if(!num.isConnected)return;let f=quiet||reduced()?1:Math.min(1,(now-t)/480);num.textContent=round(Number(num.dataset.count)*Math.max(0,f));if(f<1)requestAnimationFrame(count)}requestAnimationFrame(count);
  $('#retry').onclick=()=>db.draft?pop('开始新的试炼？','<p>当前另有一份未完成的进度。开始新一轮将替换这份进度。</p><button class="primary" id="newround">建立新档案</button>')||($('#newround').onclick=()=>{modal.close();profile()}):profile();
