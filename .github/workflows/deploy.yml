@@ -6,6 +6,7 @@ on:
       - .github/workflows/deploy.yml
       - 'life-stage/**'
       - 'big-mouth-mary/**'
+      - 'haixia/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -1148,6 +1149,10 @@ jobs:
           install -m 0644 life-stage/assets/*.png public/life-stage/assets/
       - name: Include Big Mouth Mary game
         run: install -D -m 0644 big-mouth-mary/index.html public/big-mouth-mary/index.html
+      - name: Include Haixia study library
+        run: |
+          mkdir -p public/haixia
+          install -m 0644 haixia/index.html haixia/style.css haixia/app.js haixia/data.js haixia/*.webp public/haixia/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
