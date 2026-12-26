@@ -77,14 +77,71 @@ const film={
 for(const [id] of topics)film[id]=['BV1KL411Y7t7',24,null,'Lfc3mDD2bSE'];
 const baseDoc='https://www.qhsxzh.com/',upload=baseDoc+'wp-content/uploads/';
 const frame=(url,label,cl='reader')=>'<iframe class="'+cl+'" src="'+esc(url)+'" title="'+esc(label)+'" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>';
+const archivePath='hoverfu/NiShiSanJi',revision='cf8e0b67a4e706f9c670560302cd1bf213f6940a';
+const lectureTexts=["人纪文字实录TXT/人纪01_针灸.txt","人纪文字实录TXT/人纪02_黄帝内经.txt","人纪文字实录TXT/人纪03_神农本草经.txt","人纪文字实录TXT/人纪04_伤寒论.txt","人纪文字实录TXT/人纪05_金匮要略.txt"],tianDoc='天纪/天纪【视频课程字幕】.docx';
+async function unpackText(buf){
+ const bytes=new Uint8Array(buf),view=new DataView(buf),u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
+ let end=bytes.length-22;
+ while(end>=0&&u32(end)!==0x06054b50)end--;
+ if(end<0)throw Error('zip');
+ let pos=u32(end+16);
+ for(let n=0;n<u16(end+10);n++){
+ if(u32(pos)!==0x02014b50)break;
+ const nameLength=u16(pos+28);
+ if(new TextDecoder().decode(bytes.subarray(pos+46,pos+46+nameLength))==='word/document.xml'){
+ const offset=u32(pos+42),start=offset+30+u16(offset+26)+u16(offset+28);
+ if(u32(pos+24)>50000000)throw Error('size');
+ const blob=new Blob([bytes.subarray(start,start+u32(pos+20))]);
+ const xml=u16(pos+10)===0?await blob.text():await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+ return xml.replace(/<w:tab\b[^>]*\/>/g,' ').replace(/<w:br\b[^>]*\/>/g,'\n').replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'').replaceAll('&gt;','>').replaceAll('&lt;','<').replaceAll('&quot;','"').replaceAll('&apos;',"'").replaceAll('&amp;','&');
+ }
+ pos+=46+nameLength+u16(pos+30)+u16(pos+32)
+ }
+ throw Error('no text')
+}
+async function renderRemote(path,root){
+ root.innerHTML='<div class="textview">正在载入公开文稿…</div>';
+ const active=root.firstElementChild;
+ const raw='https://raw.githubusercontent.com/'+archivePath+'/'+revision+'/'+encodeURI(path),cdn='https://cdn.jsdelivr.net/gh/'+archivePath+'@'+revision+'/'+encodeURI(path);
+ let content='';
+ for(let url of [raw,cdn]){
+ if(!active.isConnected)return;
+ try{const resp=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(16000)});
+ if(!resp.ok)continue;const body=path.endsWith('.docx')?await unpackText(await resp.arrayBuffer()):await resp.text();
+ if(body.length>300&&!/^\s*</.test(body)){content=body;break}
+ }catch{}
+ }
+ if(!active.isConnected)return;
+ if(!content){active.textContent='未能连接文稿来源。可切换上方阅读内容，或点「单独打开」查看来源。';return}
+ const lines=content.replace(/\r\n?/g,'\n').split('\n');
+ const per=40,total=Math.ceil(lines.length/per),old=get('pos-'+path,0);
+ let page=Number.isInteger(old)&&old>=0&&old<total?old:0,key='',found=[],at=0;
+ root.innerHTML='<div class="findbar"><input aria-label="检索本篇文稿" type="search" placeholder="在整篇文稿中查找"><span role="status"></span><button>上一处</button><button>下一处</button></div><article class="textview" tabindex="0"></article><div class="pager"><button>上页</button>'+pickList(Array.from({length:total},(_,i)=>'第 '+(i+1)+' 页 / '+total),page,'sheet','文稿翻页')+'<button>下页</button></div>';
+ const input=root.querySelector('input'),count=root.querySelector('[role=status]'),box=root.querySelector('article'),menu=root.querySelector('#sheet');
+ const [prev,next,back,ahead]=root.querySelectorAll('button');
+ function render(target=-1){
+ menu.value=page;put('pos-'+path,page);back.disabled=page===0;ahead.disabled=page===total-1;prev.disabled=next.disabled=!found.length;count.textContent=key?((found.length?at+1:0)+' / '+found.length):'';
+ box.replaceChildren();
+ let selected=null;
+ for(let i=page*per;i<Math.min(lines.length,(page+1)*per);i++){
+ let row=document.createElement('p'),line=lines[i];if(key&&line.includes(key)){let chunks=line.split(key);row.append(chunks.shift());for(let item of chunks){let hit=document.createElement('mark');hit.textContent=key;row.append(hit,item)}}else row.textContent=line;
+ if(target===i)selected=row;box.append(row)}
+ box.scrollTop=selected?Math.max(0,selected.offsetTop-16):0
+ }
+ function gotoLine(delta){if(found.length){at=(at+delta+found.length)%found.length;page=Math.floor(found[at]/per);render(found[at])}}
+ input.oninput=()=>{key=input.value.trim();at=0;found=[];if(key)lines.forEach((line,i)=>{if(line.includes(key))found.push(i)});if(found.length)gotoLine(0);else render()};
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();gotoLine(e.shiftKey?-1:1)}};
+ prev.onclick=()=>gotoLine(-1);next.onclick=()=>gotoLine(1);
+ menu.onchange=()=>{page=Number(menu.value);render()};back.onclick=()=>{if(page>0){page--;render()}};ahead.onclick=()=>{if(page<total-1){page++;render()}};render()
+}
 function reading(s){
  const f=film[s.id];
  if(!f)return s.rows.map(([date,title,url])=>[date+'　'+title,url]);
  if(f[2]){
  const num='0'+(s.id+1),name=f[2];
- return [['课堂文稿',upload+'2026/05/人纪'+num+name+'2026.4.pdf'],[s.id?'注释教材':'明代原典',s.id?upload+'2026/05/0'+s.id+'倪注'+name+'2026.4.13.pdf':baseDoc+'file/针灸大成 明.杨继洲569页A.pdf'],['2025 版文稿',upload+'2025/04/人纪'+num+name+'视频文稿2025.pdf']];}
+ return [['课堂文稿 PDF',upload+'2026/05/人纪'+num+name+'2026.4.pdf'],[s.id?'注释教材':'明代原典',s.id?upload+'2026/05/0'+s.id+'倪注'+name+'2026.4.13.pdf':baseDoc+'file/针灸大成 明.杨继洲569页A.pdf'],['2025 版文稿',upload+'2025/04/人纪'+num+name+'视频文稿2025.pdf']];}
  if(s.id===15)return [['演讲文字整理','https://www.nihaixiahope.com/yanjiang/'],...s.rows.map(([d,t,u])=>[t,u])];
- if(s.id===13)return [['金匮课程文稿',upload+'2026/05/人纪05金匮2026.4.pdf'],['金匮发行说明',src.j[1]]];
+ if(s.id===13)return [['金匮发行说明',src.j[1]],['金匮课程文稿',upload+'2026/05/人纪05金匮2026.4.pdf']];
  if(s.id===12)return [['赠片说明',src.t[1]]];
  return [['天纪发行说明',src.t[1]],['三纪自述',src.tt[1]],['第二讲笔记','https://www.nihaixiahope.com/blog/70.html'],['第三讲笔记','https://www.nihaixiahope.com/blog/72.html']];
 }
@@ -94,7 +151,9 @@ function stage(s){
  const watch=film[s.id],book=tab===2&&s.id<5,article=tab===3&&s.id===15;
  let page=Number(get('episode'+s.id,0)),source=0;
  const docs=reading(s);
- let docIndex=book||article?1:0;
+ const textPath=s.group==='天纪'?tianDoc:lectureTexts[s.id];
+ if(textPath)docs.unshift([s.group==='天纪'?'课程字幕文本':s.id===3?'伤寒论整理稿':'课堂文字稿','https://github.com/'+archivePath+'/blob/'+revision+'/'+textPath]);
+ let docIndex=book?2:article?1:0;
  if(!Number.isInteger(page)||page<0||page>=watch?.[1])page=0;
  const el=$('#study');
  el.innerHTML='<div id="videoBox"></div><div class="line docbar"><div id="docchoose"></div><span id="fullpage"></span></div><div id="docnote"></div><div id="readpane"></div>';
@@ -103,8 +162,12 @@ function stage(s){
  $('#docchoose').innerHTML=pickList(docs.map(d=>d[0]),docIndex,'documents','切换阅读内容');
  $('#documents').onchange=e=>{docIndex=+e.target.value;openDoc()};
  $('#fullpage').innerHTML=link('单独打开',encodeURI(url));
+ if(docIndex===0&&textPath){
+ $('#docnote').innerHTML='按整门课阅读，网络整理版与视频分段可能不同，未逐句对时。仅供个人学习。 '+link('来源 · 倪师三纪','https://github.com/'+archivePath);
+ renderRemote(textPath,$('#readpane'));return
+ }
  $('#readpane').innerHTML=frame(encodeURI(url)+(url.endsWith('.pdf')?'#view=FitH&navpanes=0':''),label);
- $('#docnote').innerHTML=url.startsWith(baseDoc)?(s.id===13?'《金匮》相关文稿，未核实与各式演练逐句对应。':docIndex===1?(s.id?'志愿者整理的教材，非原版影印。':'杨继洲原著，课程参考用书。'):'按整门课提供文稿，志愿者校订，未逐集对时。')+' '+link('文稿来源',baseDoc+'?p=2179'):(!watch?'汉唐原站文章，无法加载时可单独打开。':s.id===15?'文字资料与网络视频可能存在版本差异。':'相关资料，暂未找到可核对的全篇字幕。');
+ $('#docnote').innerHTML=url.startsWith(baseDoc)?(s.id===13?'《金匮》相关文稿，未核实与各式演练逐句对应。':docIndex===2?(s.id?'志愿者整理的教材，非原版影印。':'杨继洲原著，课程参考用书。'):'按整门课提供文稿，志愿者校订，未逐集对时。')+' '+link('文稿来源',baseDoc+'?p=2179'):(!watch?'汉唐原站文章，无法加载时可单独打开。':s.id===15?'文字资料与网络视频可能存在版本差异。':'相关资料，暂未找到可核对的全篇字幕。');
  }
  function openPlayer(){
  const [bv,total,name,yt]=watch,box=$('#videoBox'),p=page+1;
