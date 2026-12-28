@@ -123,3 +123,127 @@ body:not([data-theme="0"]) :is(.toolbar button:hover,.square:hover,#modes button
 @media(max-width:880px){.chapterGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.studyGrid{grid-template-columns:1fr}#status button[data-resume]{margin-left:0}.studyGrid section{padding:16px}}
 @media(max-width:640px){.tools{gap:9px;font-size:.86rem}.brand{font-size:1.44rem;gap:6px}.brand svg{width:31px}#about{padding-left:9px}nav{gap:18px}.chapterGrid{gap:0 14px}.result{font-size:.92rem}.result small{font-size:.76rem}#status:not(:empty){font-size:.85rem;gap:7px 15px}#sections,#docchoose{max-width:100%}#docchoose:has(+ #sections){max-width:49%}#sections{max-width:47%}.wide .primary{padding:0 10px;letter-spacing:0;font-size:.84rem}.textview{max-height:44vh}#noteForm #markTime{flex-basis:105px;min-width:92px}.row .filename{flex:1;min-width:0}.row button{font-size:.86rem}}
 @media(max-width:365px){#fav svg{display:none}.tools{gap:6px}.brand{font-size:1.26rem}}
+
+
+/* 学力测评 */
+body.assessing .hero{display:none}
+body.assessing .shelf{padding-top:28px;min-height:80vh}
+body.assessing .bar{margin-bottom:12px}
+body.assessing #heading{scroll-margin-top:125px}
+#nav{gap:clamp(13px,1.3vw,25px)}
+#nav [data-tab="8"]{color:var(--red);font-weight:650}
+#nav [data-tab="8"]:after{background:var(--red)}
+#exam{max-width:1110px;margin:0 auto 24px;line-height:1.7}
+#exam h3,.examPreview strong{font:700 1.27rem/1.5 var(--serif);letter-spacing:.025em}
+#exam small,.examPreview small,#exam .ehint{color:var(--muted);font-size:.88rem;line-height:1.7}
+#exam .ehint{margin:9px 0}
+#exam button,.examPreview button{font-size:.96rem;white-space:normal;text-align:left;line-height:1.6}
+#exam :disabled{opacity:.4;cursor:default}
+.eribbon,.einline,.eheading,.eline,.examPreview{display:flex;align-items:center;gap:12px}
+.eribbon{gap:26px;border-bottom:1px solid var(--line);margin-bottom:24px;overflow:auto;scrollbar-width:none}
+#exam .eribbon button{position:relative;min-height:44px;color:var(--muted);flex:none;white-space:nowrap}
+#exam .eribbon button.selected{color:var(--green);font-weight:650}
+.eribbon .selected:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--green)}
+.einline{flex-wrap:wrap;gap:9px;margin:14px 0}
+.eheading,.eline,.examPreview{justify-content:space-between;flex-wrap:wrap}
+.eheading{margin:26px 0 15px}
+.eline,button.eline{border-bottom:1px solid var(--line);padding:13px 0;width:100%}
+.eline small,.examPreview small{display:block}
+button.elink{color:var(--green);padding:6px 3px;font-weight:550}
+button.elink:hover{color:var(--red);text-decoration:underline;text-underline-offset:4px}
+#exam .emain,#exam .echip,#exam .einline .selected,#exam .econfidence .selected,#exam .enumbers button{padding:8px 16px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--green);justify-content:center}
+#exam .emain,#exam .einline .selected,#exam .econfidence .selected,#exam .enumbers button.selected{color:white;background:var(--accent);border-color:var(--accent)}
+#exam .emain{min-height:44px;padding:9px 23px;letter-spacing:.055em}
+#exam .emain:hover{background:#173f35}
+#exam .echip:hover{border-color:var(--green)}
+.elead{display:flex;align-items:center;justify-content:space-between;padding:18px 6%;isolation:isolate;position:relative;overflow:hidden;background:#efe6ce url(landscape.webp) center 62%/cover;border-radius:14px;border:1px solid var(--line);min-height:295px}
+.elead:before{position:absolute;inset:0;content:"";z-index:-1;background:linear-gradient(95deg,#fcf8edfa 3%,#faf4dfdb 42%,#f5edd5a6 76%,#f6ebd58c)}
+.eleadInfo{max-width:66%;position:relative;z-index:1}
+.ekicker{color:#943722;font-size:.86rem;letter-spacing:.18em;font-weight:bold;margin-bottom:14px}
+#exam .elead h3{font:normal clamp(1.9rem,3.2vw,3rem)/1.35 var(--brush);color:#1d3028;-webkit-text-stroke:.3px}
+.elead p{font-size:1rem;color:#43544a;margin:13px 0 22px}
+.elead .elink{color:#254b40;margin-left:7px}
+.tower{width:27%;max-height:275px;min-width:172px;color:#526252;filter:drop-shadow(1px 3px 4px #47361414)}
+.emodes,.ecourses,.eranks,.escores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#exam .emode,.ebox,.examPreview{border:1px solid var(--line);background:var(--panel);padding:22px 24px;border-radius:12px}
+#exam .emode{display:grid;grid-template-columns:1fr auto;gap:9px 6px;justify-content:start;transition:border-color .18s,transform .18s}
+#exam .emode:hover,.ecourse:hover{border-color:var(--green);transform:translateY(-2px)}
+#exam .emode strong{grid-row:2;font:700 1.25rem/1.45 var(--serif)}
+#exam .emode small{grid-area:1/2;justify-self:end;font-size:.82rem;color:var(--green)}
+.emode span:last-child{grid-area:3/1/4/3;font-size:.9rem;color:var(--muted)}
+.eicon{padding:9px;border-radius:50%;width:42px;background:var(--soft);color:var(--green)}
+.emode:nth-child(3n+1) .eicon{background:#edd6c65c;color:var(--red)}
+.ebox,.examPreview{margin:0 0 16px}
+.ebox>h3:first-child{margin-bottom:13px}
+.ebox p{margin:10px 0;overflow-wrap:anywhere}
+.egrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.eranks div,.ecourse,.escores div{display:flex;flex-direction:column;gap:5px;padding:15px 18px;background:var(--paper);border-radius:8px;align-items:flex-start;border:1px solid var(--line)}
+.eranks .active,.ecourse:hover{background:var(--soft);border-color:var(--green)}
+.esub,.etype,.efail{color:var(--red);font-weight:600}
+.esub{margin-top:20px}
+#exam progress{width:100%;height:8px;border:none;border-radius:9px;accent-color:var(--accent)}
+#exam progress::-webkit-progress-bar{background:var(--soft);border-radius:8px}
+#exam progress::-webkit-progress-value{background:var(--accent);border-radius:8px}
+.etest .eheading:first-child{margin:0}
+.etest .eheading:last-child{margin-bottom:0;padding-top:17px;border-top:1px solid var(--line)}
+.etest .einline button{margin-left:auto}
+#exam .etest h3{font-size:1.4rem;line-height:1.7;margin:18px 0 22px}
+.eoptions,.econfidence{display:grid;gap:10px}
+.eoptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#exam .eoptions button{min-height:61px;justify-content:flex-start;border-radius:9px;border:1px solid var(--line);padding:12px 16px;gap:12px;font-size:1rem;background:var(--paper)}
+.eoptions b{font:500 1rem/28px Georgia;text-align:center;width:30px;height:30px;flex:none;border-radius:50%;border:1px solid var(--line);color:var(--green)}
+#exam .eoptions button.chosen,.eoptions button:hover{border-color:var(--green);color:var(--green);background:var(--soft)}
+.eoptions button.chosen b{background:var(--accent);color:white}
+.econfidence{grid-template-columns:repeat(3,minmax(0,1fr))}
+#exam input{border:1px solid var(--line);background:var(--paper);padding:14px 18px;border-radius:7px}
+#exam input:focus{border-color:var(--green)}
+#exam #enotice{color:var(--red)}
+.enumbers{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+#exam .enumbers button{width:40px;padding:4px}
+#exam details summary{cursor:pointer;overflow-wrap:anywhere}
+.ehex,.eradar,.etrend{display:block;margin:14px auto;width:100%;max-width:350px}
+.ehex{width:144px;color:var(--green);background:var(--soft);border-radius:8px}
+
+.escore b{font:normal 3.3rem Georgia;color:var(--red)}
+.escore h3{margin:12px 0}
+.edetail em{font-style:normal;font-size:.83rem;font-weight:600}
+.epass{color:var(--green)}
+#exam .edetail .elink{margin-right:6px}
+body[data-theme="2"] .elead:before{background:linear-gradient(95deg,#172a24fd,#172a24bb 55%,#e0cfab99)}
+body[data-theme="2"] .elead :is(p,h3,.elink,.ekicker){color:var(--ink)!important}
+@media(min-width:1241px) and (max-width:1359px){.top.wrap{width:95%}}
+@media(max-width:920px){#exam .emode,.ebox,.examPreview{padding:18px}.emodes,.ecourses,.eranks,.escores{gap:10px}.egrid{gap:4px;grid-template-columns:1fr}.tower{max-height:245px}.elead{min-height:250px;padding:16px 4%}.eleadInfo{max-width:70%}.ecourses,.eranks,.escores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:710px){
+#nav{display:grid;grid-template-columns:repeat(5,1fr);gap:0;height:78px;margin:6px 0;overflow:visible;font-size:.89rem}
+body.assessing #heading{scroll-margin-top:155px}
+.emodes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eleadInfo{max-width:68%}
+#exam .elead h3{font-size:1.65rem}
+.elead p{margin:10px 0 15px;font-size:.89rem}
+.elead .einline{margin:0;gap:5px}
+.tower{width:37%;min-width:0;margin-right:-3%}
+.eoptions{grid-template-columns:1fr}
+#exam .eoptions button{min-height:46px;padding:8px 12px}
+.eribbon{gap:15px;margin-bottom:16px}
+#exam .eribbon button{font-size:.89rem}
+#exam .emode,.ebox,.examPreview{padding:14px}
+#exam .emode{gap:7px 2px}
+#exam .emode strong{font-size:1.12rem;grid-column:1/-1}
+.emode span:last-child,#exam .emode small{font-size:.8rem}
+#exam .etest h3{font-size:1.15rem;margin:10px 0 14px}
+.ekicker{letter-spacing:.08em;font-size:.78rem;margin-bottom:6px}
+#exam .emain,#exam .econfidence button,#exam .econfidence .selected{padding:7px 9px;font-size:.89rem;min-height:40px}
+.econfidence{gap:6px}
+.eheading{gap:7px;margin:15px 0 12px}
+.etest .eheading:last-child{margin-top:16px}
+#exam .eheading #enotice:not(:empty){order:4;width:100%}
+.eline,.einline{gap:7px}
+.ehex{width:110px}
+.escores div,.ecourse,.eranks div{padding:12px 10px}
+#exam .einline .echip,#exam .einline .selected{padding:6px 10px}
+}
+@media(max-width:420px){.eribbon{justify-content:space-between;gap:7px}#exam .eribbon button{font-size:.81rem}.elead .elink{font-size:.82rem!important;margin-left:3px}.eleadInfo{max-width:67%}.eicon{width:36px;padding:6px}.emode small{letter-spacing:-.02em}#nav{font-size:.84rem}}
+@media(prefers-reduced-motion:reduce){#exam *{transition:none!important}}
+
+@media(min-width:711px) and (max-width:840px){#nav{gap:8px;font-size:.89rem}}
+@media(max-width:365px){.eribbon{gap:12px}#exam .eribbon button{font-size:.76rem}.eleadInfo{max-width:70%}.tower{width:32%}#exam .elead h3{font-size:1.38rem}.einline{gap:5px}#exam .econfidence .echip,#exam .econfidence .selected{font-size:.8rem;padding:6px 3px}}
