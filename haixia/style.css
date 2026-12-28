@@ -646,3 +646,40 @@ body[data-motion="off"] *,body[data-motion="off"] *::before,body[data-motion="of
 #detail .studyGrid button,#detail .line .title{overflow-wrap:anywhere}
 body[data-theme="2"] .scoreMark:not(.advanced){filter:brightness(.78)}
 @supports not (color:color-mix(in srgb,white 40%,transparent)){body .hero:before,.elead:after{background:linear-gradient(90deg,var(--wash),transparent 88%)}}
+
+/* 固定宽度原网页阅读与小屏答题 */
+.webSize{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:9px 0;color:var(--muted);font-size:.83rem}
+#study .webSheet{height:61vh;overflow:hidden;position:relative;border-radius:7px}
+#study .webSheet .reader{width:100%;height:100%;transform-origin:top left;max-width:none;max-height:none}
+#form input::placeholder,.findbar input::placeholder{color:var(--muted);opacity:1}
+#glass{color:var(--muted)}
+#fav svg{display:block}
+#detail.theater .leaves{display:block;margin:30px auto;max-width:850px}
+#detail.theater .webSize select,#detail.theater select,#detail.theater .toolbar button,#detail.theater .findbar input{background:var(--panel);color:var(--ink)}
+#detail.theater .toolbar button:hover{background:var(--soft)}
+#detail.theater .textview p{color:var(--ink)}
+#detail.theater .textview{background:var(--panel)}
+@media(min-width:931px) and (max-width:1080px){
+ #exam .emode{grid-template-columns:auto 1fr;gap:3px 10px;padding:16px}
+ #exam .emode .eicon{width:51px;grid-area:1/1/4/2}
+ #exam .emode strong{grid-area:1/2}
+ #exam .emode small{grid-area:2/2;justify-self:start}
+ #exam .emode span:last-child{grid-area:3/2}
+}
+@media(max-width:710px){
+ body[data-testing="yes"] #dock,body[data-testing="yes"] #exam .eribbon,body[data-testing="yes"] .shelf .bar{display:none}
+ body[data-testing="yes"] .shelf{padding-top:4px}
+ #exam .etest .eheading:last-child{position:sticky;bottom:0;z-index:1;background:var(--panel);padding:11px 0 calc(10px + env(safe-area-inset-bottom));margin:12px 0 -9px}
+ #exam .etest .einline{font-size:.86rem}
+ #exam .etest .einline small{font-size:.76rem}
+ #exam .etest progress{margin:12px 0 14px}
+ #exam .etest h3{margin:10px 0 16px;font-size:1.16rem}
+ #exam .etest .einline button{min-height:36px}
+ #exam .etest .etype{padding-left:6px}
+ #exam .etest .eheading:last-child button{min-height:43px}
+ .studybar button strong{max-width:100%}
+ #exam .elead .clouds{display:none}
+ #detail.theater .leaves{border-top:1px solid var(--line);padding-top:20px}
+}
+
+#exam[data-screen="test"]{scroll-margin-top:16px}

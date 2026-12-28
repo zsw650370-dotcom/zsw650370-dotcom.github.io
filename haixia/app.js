@@ -200,7 +200,7 @@ function stage(s,atPage,docNumber,position){
  const menu=document.createElement('div');menu.id='sections';
  menu.innerHTML=pickList(['分章阅读 · '+available.length+' 篇',...available.map(c=>c.section+' · '+c.title)],0,'sectionsMenu','分章阅读');
  $('#docchoose').after(menu);
- $('#sectionsMenu').onchange=e=>{let c=available[+e.target.value-1];if(c){$('#documents').value='';$('#fullpage').innerHTML=link('单独打开',encodeURI(ghDoc(c.path)));$('#docnote').textContent='《倪师三纪》网络整理讲义，保留原文及图示标记。与视频分段无直接对应。';renderRemote(c.path,$('#readpane'))}else openDoc()}
+ $('#sectionsMenu').onchange=e=>{let c=available[+e.target.value-1];if(c){zoomObserver?.disconnect();$('#documents').value='';$('#fullpage').innerHTML=link('单独打开',encodeURI(ghDoc(c.path)));$('#docnote').textContent='《倪师三纪》网络整理讲义，保留原文及图示标记。与视频分段无直接对应。';renderRemote(c.path,$('#readpane'))}else openDoc()}
  }
  function toolsForLesson(){
  const sync=$('#synced');sync.replaceChildren();
@@ -226,6 +226,7 @@ function stage(s,atPage,docNumber,position){
  $('#webSub').onchange=e=>{let i=+e.target.value-1;put(k,choices[i]?.key||null);fill(i)};fill(idx)
  }
  function openDoc(){
+ zoomObserver?.disconnect();
  const [label,url]=docs[docIndex];if($('#sectionsMenu'))$('#sectionsMenu').value=0;
  if(!watch)toolsForLesson();
  record(entryNow());
@@ -236,7 +237,9 @@ function stage(s,atPage,docNumber,position){
  $('#docnote').innerHTML='按整门课阅读，网络整理版与视频分段可能不同，未逐句对时。仅供个人学习。 '+link('来源 · 倪师三纪','https://github.com/'+archivePath);
  renderRemote(textPath,$('#readpane'));return
  }
- $('#readpane').innerHTML=frame(encodeURI(url)+(url.endsWith('.pdf')?'#view=FitH&navpanes=0':''),label);
+ const pane=$('#readpane'),isPDF=url.toLowerCase().endsWith('.pdf');
+ const html=frame(encodeURI(url)+(isPDF?'#view=FitH&navpanes=0':''),label);
+ if(isPDF)pane.innerHTML=html;else webReading(pane,html);
  $('#docnote').innerHTML=url.includes('jsdelivr.net')?'《倪师三纪》公开流传本，版本与完整性待核。 '+link('查看目录',encodeURI(ghDoc(s.id===7?'地纪/README.md':'天纪/README.md'))):s.id===19?'访谈整理稿按集联动，未经逐句校时。若原页限制嵌入，请单独打开。':s.id===17&&docIndex===0?'网络整理稿，全场合编，未逐集校时。':url.startsWith(baseDoc)?(s.id===13?'《金匮》相关文稿，未核实与各式演练逐句对应。':docIndex===2?(s.id?'志愿者整理的教材，非原版影印。':'杨继洲原著，课程参考用书。'):'按整门课提供文稿，志愿者校订，未逐集对时。')+' '+link('文稿来源',baseDoc+'?p=2179'):(!watch?'汉唐原站文章，无法加载时可单独打开。':s.id===15?'文字资料与网络视频可能存在版本差异。':'相关资料，暂未找到可核对的全篇字幕。');
  }
  function openPlayer(){
@@ -696,10 +699,11 @@ function render(){
  submit:()=>card('确认交卷？',hint('已作答 '+d.items.filter(answered).length+' 题，共 '+d.count+' 题。提交后可以查看详细解析。')+'<div class="einline">'+act('test','返回检查','echip')+act('finish','确认交卷','emain')+'</div>'),
  locked:()=>card(state.level===9?'已达到最高等级':'晋级条件',hint('连续两场正式考试达到 85 分，每个方向至少 70% 正确，全卷至少 60% 的题非常确定且答对。当前达标 '+state.pass+' / 2 场。')+act('start:0','参加 30 题测评','emain')),
  };
+ document.body.dataset.testing=screen==='test'?'yes':'no';
  w.innerHTML='<div id="exam" data-screen="'+screen+'">'+ribbon()+(volatile?'<p class="efail">本机存储空间不足或被禁用，当前记录只能临时保留，请导出。</p>':'')+pages[screen]()+'</div>';
 }
 function go(name,scroll=true){
- screen=name;render();if(scroll)$('#heading')?.scrollIntoView({block:'start',behavior:'instant'})
+ screen=name;render();if(scroll){if(name==='test')$('#exam')?.scrollIntoView({block:'start'});else $('#heading')?.scrollIntoView({block:'start'})}
 }
 function mount(){refresh();if(screen==='report'&&paper){paper=state.log.find(p=>p.key===paper.key);if(!paper)screen='home'}render()}
 function showReport(p){paper=p;kind='all';go('report')}
@@ -783,7 +787,7 @@ function openPrefs(){
 function layoutHome(){
  const strip=$('#resumeStrip'),home=tab===0&&!group&&!q.value.trim(),h=historyLog[0],dueCount=Object.values(done).filter(x=>x.due&&x.due<=stamp()).length;
  if(typeof history!=='undefined'&&history.replaceState){try{if(tab===8&&location.hash!=='#assessment')history.replaceState(null,'','#assessment');else if(tab!==8&&location.hash==='#assessment')history.replaceState(null,'',location.pathname+location.search)}catch{}}
- document.body.dataset.page=tab;document.body.dataset.front=home?'yes':'no';
+ document.body.dataset.testing='no';document.body.dataset.page=tab;document.body.dataset.front=home?'yes':'no';
  strip.hidden=!home;
  strip.innerHTML=home?'<div class="studybar"><button '+(h?'data-resume="0"':'data-id="0"')+'>'+icon('book',23)+'<span><small>'+(h?'继续学习':'入门课程')+'</small><strong>'+esc(h?labelOf(h):'针灸大成 · 第 1 集')+'</strong></span><b>›</b></button><button data-tab="7">'+icon('list',23)+'<span><small>最近学习</small><strong>'+historyLog.length+' 项记录</strong></span><b>›</b></button><button data-today>'+icon('review',23)+'<span><small>今日复习</small><strong>'+dueCount+' 项课程 · '+exam.reviewCount()+' 道题</strong></span><b>›</b></button></div>':'';
  $('#dock').innerHTML=[['home','首页',0],['book','藏书',2],['search','检索',6],['temple','测评',8],['user','学习',7]].map(([k,t,i])=>'<button aria-label="快捷'+t+'" data-navto="'+i+'" aria-pressed="'+(tab===i)+'">'+icon(k,21)+t+'</button>').join('');
@@ -851,7 +855,20 @@ function chapterRail(s,page,total,move){
  grid.innerHTML=Array.from({length:total},(_,n)=>'<button type="button" data-ep="'+n+'" aria-pressed="'+(n===page)+'" title="第 '+(n+1)+' 集">'+(n+1)+(done[keyOf({id:s.id,page:n})]?' ✓':'')+'</button>').join('');
  grid.onclick=e=>{const b=e.target.closest('button[data-ep]');if(b){move(+b.dataset.ep);grid.parentElement.open=false}}
 }
+let zoomObserver;
+function webReading(pane,html){
+ pane.innerHTML='<div class="webSize"><span>原网页缩放</span><select aria-label="原网页缩放"><option value="1">原始大小</option><option value=".8">80%</option><option value=".6">60%</option><option value="fit">适合宽度</option></select></div><div class="webSheet">'+html+'</div>';
+ const sheet=pane.querySelector('.webSheet'),frame=sheet.querySelector('iframe'),select=pane.querySelector('select');
+ function fit(){
+  const scale=select.value==='fit'?Math.min(1,sheet.clientWidth/1024):Number(select.value);
+  if(!sheet.clientWidth||!scale)return;
+  frame.style.width=100/scale+'%';frame.style.height=100/scale+'%';frame.style.transform='scale('+scale+')'
+ }
+ select.onchange=fit;fit();
+ if(typeof ResizeObserver==='function'){zoomObserver=new ResizeObserver(fit);zoomObserver.observe(sheet)}
+}
 function resetLayout(){
+ zoomObserver?.disconnect();
  dialog.classList?.remove?.('theater','studyDialog');
 }
 document.addEventListener('input',e=>{
