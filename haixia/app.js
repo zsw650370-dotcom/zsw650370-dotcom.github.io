@@ -1314,7 +1314,7 @@ function listing(){
  if(state.order===2)view.sort((x,y)=>(x.d.kind[0]||9)-(y.d.kind[0]||9)||y.score-x.score);
  let panel=$('#skList');if(!panel)return;
  let counts=sections.map((_,i)=>results.filter(x=>!i||x.d.kind.includes(i)).length);
- panel.innerHTML='<div class="skTabs">'+sections.map((v,i)=>groupBtn('filter',i,v+' '+counts[i],state.filter===i)).join('')+'</div><div class="skSort">'+pickList(['相关度优先','来源可信度优先','资料类型'],state.order,'skOrder','排序方式')+groupBtn('pair','','对比 '+state.compare.length+' / 2')+'</div>'+(state.compare.length?'<div class="skRow skPinned">对比栏 · 可继续搜其他词 '+state.compare.map(id=>groupBtn('compare',id,idx[id].name+' ×',true)).join('')+'</div>':'')+(!view.length?'<p class="skEmpty">暂未找到可靠出处。试试以下词语，或放宽筛选条件。</p><div class="skRow">'+choices(unique([...nearby(a.s),...a.terms.filter(t=>t.length>1&&t!==a.s),...hot]).slice(0,7))+'</div>':view.slice(0,state.max).map(r=>promptCard(r,a)).join(''))+(view.length>state.max?'<button class="more" data-sk="more">再看 14 条</button>':'');
+ panel.innerHTML='<div class="skTabs">'+sections.map((v,i)=>groupBtn('filter',i,v+' '+counts[i],state.filter===i)).join('')+'</div><div class="skSort">'+pickList(['相关度优先','来源可信度优先','资料类型'],state.order,'skOrder','排序方式')+groupBtn('pair','','对比 '+state.compare.length+' / 2')+'</div>'+(state.compare.length?'<div class="skRow skPinned">对比栏 · 可继续搜其他词 '+state.compare.map(id=>groupBtn('compare',id,idx[id].name+' ×',true)).join('')+'</div>':'')+(!view.length?'<p class="skEmpty">'+(state.filter?'这一分类内没有匹配项。可切换至全部资料。':$('#skOut .yCross .yRecords')?'已查到上方名家档案。下方古籍、课程与题库索引暂无匹配，书目本身不能证明作者说过这段话。':'暂未找到可靠出处。试试以下词语，或放宽筛选条件。')+'</p><div class="skRow">'+choices(unique([...nearby(a.s),...a.terms.filter(t=>t.length>1&&t!==a.s),...hot]).slice(0,7))+'</div>':view.slice(0,state.max).map(r=>promptCard(r,a)).join(''))+(view.length>state.max?'<button class="more" data-sk="more">再看 14 条</button>':'');
  $('#skOrder').onchange=ev=>{state.order=+ev.target.value;listing()}
 }
 function paint(){
@@ -1534,6 +1534,14 @@ const published=[
 [4,'第22期道家大六壬风水特训班','2013-12-15','授课通知','通知列王凤麟及助教，计划 12 月 15 日至 19 日授课。',sina+'1jhzl.html','阴盘遁甲 · 新浪博客','E']
 ];
 for(let [chapter,slug,desc] of [['温病本气篇导言','12-1','温病本气一篇的篇首说明。'],['儿病本气篇导言','13-1','从篇首读儿病的立论。'],['金匮方解篇导言','19-1','可与《金匮要略方论》对读。'],['医家小传','5-0','有关作者生平的后出文字，执笔者待考。']])published.push([3,chapter,'校对本','网络整理',desc,z+'1101-'+slug+'.html','中医宝典','D']);
+for(const [chapter,slug,desc] of [
+ ['古方上篇导言','11-1','古方篇上篇。用来辨认古方论述与方解两种编排。'],
+ ['时病本气篇导言','14-1','时病本气篇的目录入口，可与温病本气篇分读。'],
+ ['平人舌胎','23-1','舌胎篇。沿用该目录中的“胎”字，不作改写。'],
+ ['初学用药的提纲','24-1','药性提纲篇。仅供核对文献结构，不作个人用药指导。'],
+ ['伤寒论方解上篇导言','15-1','伤寒论方解篇。请与六经原文读法的篇次区分。'],
+ ['生命宇宙篇导言','26-1','生命宇宙篇的理论开篇，按传统学说阅读。']
+])published.push([3,chapter,'校对本','网络整理',desc,(slug==='11-1'||slug==='14-1'||slug==='15-1'?z.replace('www.',''):z)+'1101-'+slug+'.html','中医宝典','D']);
 const recs=published.map(([m,title,year,type,desc,url,pub,grade],i)=>({k:'r'+i,m,title,year,type,desc,url,pub,grade}));
 const relevant=(r,m)=>r.m===m||m===2&&r.type==='主校本';
 const collections=['名家馆','中医馆','经络穴位馆','医案馆','圆运动馆','易学馆','藏书阁','影音馆','原版典藏馆','智能检索','学力测评','我的学习','典藏进度中心'];
@@ -1591,9 +1599,22 @@ function getRec(k){return [...recs,...cache].find(x=>x.k===k)}
 function levels(){return '<details><summary>版本等级与判断依据</summary>'+note('S 手稿、母带或原始录音　·　A 生前初刊或首发　·　B 已核对影印或原盘　·　C 内容可证一致的复制件　·　D 后人整理、校订、研究　·　E 原件或版本待查。等级只描述距离原件的程度。')+'</details>'}
 const parts=(r)=>[['归档人物',names[r.m]],['资料性质',r.type],['书目、公告或录入日期',r.year],['出版者或来源',r.pub],['版本等级',r.grade+' 级'],['创作时间 / 首次出版',null],['实际录制日期 / 完整时长',r.duration?clock(r.duration):null],['版本、印次 / 原页数',r.edition],['原始文件',r.file?r.file.type+' · '+r.file.size+' 字节':null],['删减与后期编辑',null],['SHA-256',r.digest],['公开授权',r.file?'仅保存在本机':'仅收录书目或索引，未获得原件公开许可'],['获取或编目日期',r.added||date],['核查线索',r.desc],['仍缺',r.file?'底本对照与版本鉴定':'原件、版本证据、完整性及授权记录']];
 const fields=arr=>'<dl class="yMeta">'+arr.map(([k,v])=>'<dt>'+e(k)+'</dt><dd>'+e(v||'尚待核实')+'</dd>').join('')+'</dl>';
+function contrast(data){
+ const other=recs.filter(a=>a.k!==data.k).sort((a,b)=>(a.m!==data.m)-(b.m!==data.m));
+ const line=r=>names[r.m]+' · '+r.year+' · '+r.title;
+ let choose='<label>选择对读档案'+pickList(other.map(line),0,'yMatch','选择对读档案')+'</label><div id="yParallel"></div>';
+ pop('档案对读','<div class="yBox">'+note('并列比较来源、年代和版本证据。没有原文时不推断两位作者的观点。')+choose+row(btn('record',data.k,'回到首份档案')+nav('desk','校读本机原文'))+'</div>');
+ const select=$('#yMatch');
+ function refresh(){
+ const pair=[data,other[select.selectedIndex]];
+ const cells=(label,read)=>'<h4>'+label+'</h4><div class="yDiff">'+pair.map(r=>'<div>'+read(r)+'</div>').join('')+'</div>';
+ $('#yParallel').innerHTML=cells('书名或篇目',r=>open(r.k,r.title))+cells('归档人物与记录日期',r=>e(names[r.m]+' · '+r.year))+cells('资料性质与等级',r=>e(r.type+' · '+r.grade))+cells('出版者或来源',r=>link(e(r.pub)+' ↗',encodeURI(r.url)))+cells('核验依据与局限',r=>e(r.desc))
+ }
+ select.onchange=refresh;refresh()
+}
 function record(k){
  let r=getRec(k);if(!r)return say('本机未找到资料');
- closeMedia();let b=row(btn('star',k,stars[k]?'取消收藏':'收藏档案',!!stars[k])+btn('mark',k,marked[k]?'取消已读':'标为已研读',!!marked[k])+btn('import',r.m,'添加原件')+nav(ids[r.m],names[r.m]+'馆'));
+ closeMedia();let b=row((r.file?'':btn('contrast',k,'与其他档案对读'))+btn('star',k,stars[k]?'取消收藏':'收藏档案',!!stars[k])+btn('mark',k,marked[k]?'取消已读':'标为已研读',!!marked[k])+btn('import',r.m,'添加原件')+nav(ids[r.m],names[r.m]+'馆'));
  pop(e(r.title),'<div class="yBox">'+b+(r.file?'<div id="yLocal"></div>':'<p>'+e(r.desc)+'</p>'+row(link('查阅来源 ↗',encodeURI(r.url))+(r.m===3?nav('round','圆运动图读'):r.m===1?nav('atlas','对读针灸图谱'):r.m===0?btn('legacy',0,'打开针灸课'):'')))+
  block('版本档案',fields(parts(r))+levels())+note('资料供学术研究。请勿根据历史医案自行针刺或使用方药。')+'</div>');
  if(r.file)viewFile(r)
@@ -1775,12 +1796,20 @@ function quizAction(k,v){
  render()
 }
 
+let phase=0;
+function relation(){
+ const w='木火土金水',i=phase;
+ const route=(step,label)=>'<p><small>'+label+'</small>　'+[0,1,2,3,4,5].map(m=>m===0?'<strong>'+w[i]+'</strong>':w[(i+m*step)%5]).join(' → ')+'</p>';
+ return row([...w].map((c,j)=>btn('phase',j,c,i===j)).join('')+open('r20','查《五行》出处'))+
+ route(1,'相生')+route(2,'相克')+note(w[(i+4)%5]+'生'+w[i]+'，'+w[i]+'生'+w[(i+1)%5]+'。'+w[(i+3)%5]+'克'+w[i]+'，'+w[i]+'克'+w[(i+2)%5]+'。依据网络校对本《五行》制作，非作者原图。')
+}
 function circle(){
  let seasons=[['春','升','木','东','立春 雨水 惊蛰 春分 清明 谷雨'],['夏','浮','火','南','立夏 小满 芒种 夏至 小暑 大暑'],['秋','降','金','西','立秋 处暑 白露 秋分 寒露 霜降'],['冬','沉','水','北','立冬 小雪 大雪 冬至 小寒 大寒']];
  let n=roundMode,[s,f,w,d,period]=seasons[n];
  const topics=['原理','古方','温病本气','儿病本气','时病本气','脉法','舌胎','药性提纲','金匮方解','伤寒论方解','生命宇宙'];
  return title('圆运动馆','彭子益著述导读 · 按节气切换，查看四时、方位和五行的传统对应。')+row(nav('peng','彭子益馆')+nav('li','李可主校')+nav('desk','影印与文字对照'))+
  '<div class="yCycle"><div class="yWheel"><div>中气<br><small>土</small></div>'+seasons.map(([l,t,u],i)=>btn('season',i,l+' · '+t+' · '+u,i===n)).join('')+'</div><div><small>四时图读　/　'+d+'方</small><h3>'+s+' · '+f+'</h3><p>从'+period.split(' ')[0]+'起，循“'+f+'”读'+s+'时，五行对应'+w+'。四时围绕中央排列，图中上南、下北、左东、右西。</p>'+row(period.split(' ').map(t=>btn('find',t,t)).join(''))+note('本站依据网上校对本制作的传统理论导图。原图及其版本待查。')+row(open('r19','图说出处')+open('r20','五行出处')+open('r21','六气出处'))+'</div></div>'+
+ block('五行生克 · 选择起点','<div id="yRelation">'+relation()+'</div>')+
  block('篇目导览',note('篇名据后出整理本目录归类，点击可见已查到的篇目或进一步的查阅入口。')+row(topics.map((t,i)=>btn('chapter',i,t+'篇')).join(''))+'<div id="yChapter">'+library(recs.filter(x=>x.m===3&&x.type==='网络整理'))+'</div>')+
  block('十二经 · 表里对读',note('经脉对读依据本站《灵枢》电子转录；不作为彭子益手绘原图。')+row([[0,1],[2,3],[4,5],[6,7],[8,9],[10,11]].map(([a,b])=>'<span>'+[a,b].map(i=>nav('atlas-'+scholar.tracks[i].code+'1',scholar.tracks[i].name)).join(' ↔ ')+'</span>').join('')))+row(link('外站校对本目录 ↗',z)+link('核对整理本说明 ↗',xin))
 }
@@ -1800,13 +1829,13 @@ function cross(a,list){
  let focus=who.length?who:[0,1,2,3,4],html='';
  for(let m of focus){
  let docs=readIds(m).filter(r=>{
- let t=scholar.norm([r.title,r.desc,r.pub,r.type,r.text||''].join(' '));
+ let t=scholar.norm([r.title,r.desc,r.pub,r.type,r.m===3&&r.type==='网络整理'?'圆运动的古中医学':'',r.text||''].join(' '));
  return !a.excludes.some(w=>t.includes(w))&&(only&&!extra||keys.some(g=>g.some(w=>w.length>1&&t.includes(w))))});
  let ni=m===0?list.filter(t=>t.d.source===2).slice(0,3):[];
  if(!docs.length&&!who.length)continue;
  html+='<div class="yAuthor"><h4>'+names[m]+'</h4>'+row(nav(ids[m],'进入学术馆')+ni.map(({d})=>'<button data-sk="open" data-v="'+d.uid+'">'+e(d.name)+' · 行 '+(d.line+1)+'</button>').join(''))+(docs.length?library(docs):ni.length?'':note('暂未找到可靠出处。'))+'</div>'
  }
- return html?'<details class="yBox yCross" '+(who.length?'open':'')+'><summary>跨名家检索 · 书目与正文对照</summary>'+note('仅按证据逐家列出，目录命中不代表本人有相关论述。原文可加入对比。')+'<div>'+html+'</div></details>':''
+ return html?'<details class="yBox yCross" '+(who.length||!list.length?'open':'')+'><summary>跨名家检索 · 书目与正文对照</summary>'+note('仅按证据逐家列出，目录命中不代表本人有相关论述。原文可加入对比。')+'<div>'+html+'</div></details>':''
 }
 function assoc(a){
  let terms=a.groups.map(g=>g[0]),p=scholar.points.find(p=>terms.includes(p.title)),areas={'手腕':'腕部','头部':'头面部','面部':'头面部','脚踝':'踝部','手掌':'手部','手背':'手部','手指':'手部','脚趾':'足部','足背':'足部','耳部':'头面部','颈部':'颈部','足底':'足部','臀部':'骶臀部'};
@@ -1831,6 +1860,7 @@ async function onTap(ev){
  if(k==='import')return importBox(j);
  if(k==='store'){b.disabled=true;try{await persist()}finally{b.disabled=false}return}
  if(k==='record')return record(v);
+ if(k==='contrast'&&r&&!r.file)return contrast(r);
  if(k==='mark'||k==='star'){
  let set=k==='mark'?marked:stars;set[v]=!set[v];put(k==='mark'?'vault-mark':'vault-star',set);b.setAttribute('aria-pressed',!!set[v]);b.textContent=k==='mark'?set[v]?'取消已读':'标为已研读':set[v]?'取消收藏':'收藏档案';if(tab===9)render();return
  }
@@ -1842,10 +1872,11 @@ async function onTap(ev){
  if(k==='export')return saveList();
  if(k==='find'){if(dialog.open)dialog.close();return scholar.start(v)}
  if(k==='legacy')return show(j);
+ if(k==='phase'){phase=j;$('#yRelation').innerHTML=relation();return}
  if(k==='season'){roundMode=j;render();return}
  if(k==='chapter'){
- let arr=[['r18','r19','r20','r21'],[],['r28'],['r29'],[],['r22'],[],[],['r30'],[],[]][j];
- $('#yChapter').innerHTML='<h4>'+e(b.textContent)+'</h4>'+(arr.length?library(arr.map(getRec)):note('该篇尚缺独立核验的正文。'))+row(link('查校对本总目录 ↗',z)+link('对照版本目录 ↗',xin));return
+ let arr=[['r18','r19','r20','r21'],['r32'],['r28'],['r29'],['r33'],['r22'],['r34'],['r35'],['r30'],['r36'],['r37']][j];
+ b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#yChapter').innerHTML='<h4>'+e(b.textContent)+'</h4>'+(arr.length?library(arr.map(getRec)):note('该篇尚缺独立核验的正文。'))+row(link('查校对本总目录 ↗',z)+link('对照版本目录 ↗',xin));return
  }
  if(k==='region')return scholar.showBody();
  if(k==='area'){zone=v;needle='';return go('atlas-'+scholar.points.find(t=>t.part===zone).code)}

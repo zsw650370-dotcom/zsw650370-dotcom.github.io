@@ -696,8 +696,8 @@ body[data-theme="2"] .scoreMark:not(.advanced){filter:brightness(.78)}
 
 #exam[data-screen="test"]{scroll-margin-top:16px}
 @media(max-width:710px){
- body[data-front="yes"] .hero .wrap{min-height:0;justify-content:flex-start;padding:20px 0 clamp(86px,24vw,116px)}
- body[data-front="yes"] .hero:after{background-position:right bottom;background-size:auto clamp(125px,35vw,162px);background-repeat:no-repeat;mask-image:linear-gradient(to top,#000 0%,#000 37%,transparent 49%);-webkit-mask-image:linear-gradient(to top,#000 0%,#000 37%,transparent 49%)}
+ body[data-front="yes"] .hero .wrap{min-height:0;justify-content:flex-start;padding:20px 0 clamp(104px,29vw,139px)}
+ body[data-front="yes"] .hero:after{background-position:right bottom;background-size:auto clamp(108px,29vw,139px);background-repeat:no-repeat;mask-image:linear-gradient(to top,#000 0%,#000 37%,transparent 49%);-webkit-mask-image:linear-gradient(to top,#000 0%,#000 37%,transparent 49%)}
  body[data-front="yes"] .hero:before{background:none}
  body[data-front="yes"] #form{margin:14px 0 6px}
  body[data-front="yes"] .hero{background:var(--wash)}
