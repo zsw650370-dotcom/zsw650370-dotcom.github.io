@@ -1152,7 +1152,7 @@ jobs:
       - name: Include Haixia study library
         run: |
           mkdir -p public/haixia
-          install -m 0644 haixia/index.html haixia/style.css haixia/app.js haixia/data.js haixia/*.webp public/haixia/
+          install -m 0644 haixia/index.html haixia/style.css haixia/app.js haixia/data.js haixia/*.webp haixia/plates-*.json haixia/mark.png haixia/share.png public/haixia/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

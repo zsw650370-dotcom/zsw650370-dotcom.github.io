@@ -790,3 +790,104 @@ body #form .vMic,.vMic{background:transparent;color:var(--green);padding:0;width
 .skEdge b{color:var(--ink)}.skEdge span{font-size:.8rem}
 .skDirect a{font-size:.88rem}
 @media(max-width:760px){.skTools{display:grid;grid-template-columns:1fr 1fr}.skEdge{grid-template-columns:1fr 1fr 1fr}.skEdge span{grid-column:span 2}.skTop{margin:0}.skBar{margin-top:7px}.skTools button{min-height:42px}}
+/* 医易宝典 */
+body[data-page="9"] :is(.hero,.bar,#status){display:none}
+body[data-page="9"] .shelf,body[data-page="9"] #workspace{margin-top:0;padding-top:0}
+body[data-front="yes"] .hero h1{font-size:clamp(3.6rem,5.9vw,6rem);letter-spacing:.14em}
+#yHome[hidden]{display:none}
+.yBox{font-size:1rem;color:var(--ink);line-height:1.85;overflow-wrap:anywhere}
+.yBox :is(h2,h3,h4),.yStrip strong,.yStats strong,.yPeople strong{font-family:var(--serif);letter-spacing:.06em;font-weight:600}
+.yBox h2{font-size:clamp(1.9rem,3vw,2.75rem);margin:2px 0;line-height:1.45}
+.yBox h3{font-size:1.32rem;margin:9px 0}.yBox h4{font-size:1.08rem;margin:14px 0 6px}
+.yBox small,.ySmall,.yBox .ySmall,.yFocus p,.yHead p,.yPeople p{color:var(--muted);font-size:.88rem;line-height:1.75}
+.yBox a{font-size:.9rem}.yBox em{color:var(--red);font-size:.87rem;font-style:normal}
+.yBox p{margin:6px 0}.yBox button{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.yRow,.yFilter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.yRow button,.yHead>button,.yFilter button,.yBox>button,.yBox section>p>button{font-size:.9rem;min-height:39px;padding:5px 14px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--green)}
+.yRow button:is(:hover,[aria-pressed=true]),.yHead>button:hover,.yFilter button:hover,.yGrid button:hover,.yPeople button:hover,.yStrip button:hover{background:var(--accent);color:#fff;box-shadow:none}
+.yRow button[aria-pressed=true] small,.yRow button:hover small,.yPeople button:hover :is(p,small,strong,em),.yStrip button:hover :is(small,strong){color:inherit}
+.yStrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line);padding:21px 0 16px}
+.yStrip button{border-left:1px solid var(--line);display:grid;justify-content:start;padding:10px 9px 10px clamp(12px,2vw,42px);gap:3px;transition:background .22s}
+.yStrip button:first-child{border:0}.yStrip strong{font-size:1.35rem;color:var(--green)}
+#yHome>.yRow{margin:9px 0 0;justify-content:space-between;gap:4px}#yHome>.yRow button{background:none;border:none;padding:0 6px;letter-spacing:.04em}
+#yHome>.yRow button:hover{color:var(--red)}
+.yHead,.yMini,.ySection,.yAtlas,.yCycle,.yStats,.yPeople,.yCross,.yGrid{margin:20px 0}
+.yHead{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:18px 0 22px}
+.yHead small,.yDetail>small{color:var(--red);letter-spacing:.11em;font-family:var(--serif)}
+.yHead>button{flex-shrink:0}
+.yMini,.yCycle,.yAuthor{background:var(--panel);padding:20px 24px;border-radius:9px;min-width:0}
+.ySection{border-top:1px solid var(--line);padding:12px 0}
+.yGrid,.yPeople,.yStats,.yCross>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:12px}
+.yGrid button,.yPeople button,.yStats>div{border:1px solid var(--line);padding:18px 22px;background:var(--panel);border-radius:6px;justify-content:flex-start;color:var(--green)}
+.yPeople{grid-template-columns:repeat(3,minmax(0,1fr))}
+.yPeople button{display:flex;align-items:flex-start;flex-direction:column;gap:10px;transition:background .22s}
+.yPeople button>strong,.yStats strong{font-size:1.65rem;display:block}.yPeople em{margin-top:auto}
+.yRecords button{width:100%;display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:18px;align-items:center;padding:14px 0;border-top:1px solid var(--line);justify-items:start}
+.yRecords button strong,.yRecords button small{display:block}
+.yRecords button strong{font-family:var(--serif);font-size:1.09rem}
+.yMeta{display:grid;grid-template-columns:minmax(100px,25%) 1fr;margin:10px 0}
+.yMeta dt,.yMeta dd{margin:0;border-top:1px solid var(--line);padding:9px 5px;font-size:.91rem}.yMeta dt{color:var(--muted)}
+.yBox summary{padding:8px 0;color:var(--green);cursor:pointer}
+.yBox input,.yBox select,.yBox textarea{font:inherit;color:inherit;max-width:100%;padding:9px 12px;border:1px solid var(--line);background:var(--panel);border-radius:5px}
+.yBox select{min-height:44px}.yBox label{display:grid;gap:3px;margin:9px 0}
+.yBox iframe,.yBox video{width:100%;min-height:330px;height:61vh;border:0}.yBox video{background:#121715;max-height:46vh}
+.yScan{max-width:100%;height:auto}
+.yDiff,.yCompare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yDiff>*{min-width:0;font:1rem/1.95 var(--serif);white-space:pre-wrap}
+.yDiff mark{background:#f8d4b5;color:#73251e}.yDiff mark.num{background:#ffc372}
+.yReading{max-height:62vh;overflow:auto;white-space:pre-wrap;font:1.13rem/2 var(--serif);padding:10px}
+.yReading button{display:block;width:100%;border-bottom:1px solid var(--line);padding:8px}.yReading button.active{color:var(--red);font-weight:bold}
+#yComment{height:42vh;width:100%}
+.yCycle{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px}
+.yWheel{position:relative;width:min(96%,392px);aspect-ratio:1;margin:16px auto;border-radius:50%;border:1px solid var(--line);background:radial-gradient(circle at center,transparent 42%,var(--line) 42.5%,transparent 43%,transparent 60%,var(--line) 60.5%,transparent 61%)}
+.yWheel>*{position:absolute;transform:translate(-50%,-50%);left:50%;top:50%;font:600 1.35rem var(--serif);color:var(--green);text-align:center}
+.yWheel button{font-size:.96rem;padding:9px 7px;background:var(--panel);border:1px solid var(--line);white-space:nowrap;border-radius:5px}
+.yWheel button[aria-pressed=true]{background:var(--accent);color:white}
+.yWheel :nth-child(2){left:15%}.yWheel :nth-child(3){top:13%}.yWheel :nth-child(4){left:85%}.yWheel :nth-child(5){top:87%}
+.yAtlas{display:grid;grid-template-columns:minmax(215px,24%) 1fr;gap:22px;align-items:start}
+#ySites{max-height:84vh;overflow:auto;scrollbar-width:thin}
+#ySites .yMini{padding:17px;margin:0}#ySites details{border-top:1px solid var(--line)}
+#ySites .yRow button{padding:3px 8px;font-size:.86rem;min-height:35px}
+.yFilter input{flex:1;min-width:150px}.yFocus{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:25px}.yFocus>div{min-width:0}
+.yDetail h3{font-size:2rem;margin:0}.yDetail h3 em{font-size:1rem}
+.yFocus .yRow{gap:6px;margin:5px 0 14px}.yFocus .yRow button{font-size:.86rem;padding:6px 10px}
+.yDetail .skRoute p{font:1.06rem/1.9 var(--serif);color:var(--ink)}
+.yPlate{position:relative;background:var(--panel);border-radius:8px;overflow:hidden}
+.yPlate button{display:block;width:100%}.yPlate button img{width:100%;height:auto;display:block;margin:0!important}
+.yPlate button span{position:absolute;bottom:10px;left:10px;color:#fff;background:#162822ba;border-radius:4px;font-size:.81rem;padding:4px 10px}
+.yPlate small:not([hidden]){display:block;padding:60px 10px;text-align:center}
+.yZoom{max-width:100%;overflow:auto;max-height:70vh}.yZoom img{max-width:none!important;width:100%;display:block}
+.yReview{max-width:355px}.yPass{box-shadow:inset 0 -3px var(--green)}
+.yCross>div{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.yAuthor .yRecords button{grid-template-columns:1fr;gap:0;padding:7px 0}
+.yAuthor .yRecords em{font-size:.8rem}
+@media(max-width:1070px){
+ #nav{gap:10px;font-size:.88rem}.yStrip button{padding:8px}.yStrip small{font-size:.77rem}
+ .yFocus{grid-template-columns:1fr}.yAtlas{grid-template-columns:230px minmax(0,1fr)}
+ .yPeople{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ #nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;font-size:.84rem}
+ #nav :is([data-val="t0"],[data-val="t6"],[data-val="medicine"]){display:none}
+ #nav button{padding:0;font-size:.84rem}
+ #nav button[data-val="atlas"]{font-size:0}
+ #nav button[data-val="atlas"]:before{content:"经穴馆";font-size:.84rem}
+ .yHead{margin:10px 0 16px;padding:14px 0;align-items:start}.yHead h2{font-size:1.75rem}
+ .yStrip{padding:12px 0}.yStrip button{padding:6px 0;text-align:center;justify-content:center}.yStrip button small{display:none}.yStrip strong{font-size:1rem;letter-spacing:0}
+ #yHome>.yRow{display:grid;grid-template-columns:repeat(4,1fr)}#yHome>.yRow button{font-size:.85rem;min-height:35px;padding:0}#yHome>.yRow button:nth-child(1),#yHome>.yRow button:nth-child(6),#yHome>.yRow button:nth-child(7){display:none}
+ body[data-front="yes"] .hero h1{font-size:2.42rem}
+ .yGrid,.yStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.yPeople{grid-template-columns:1fr}
+ .yPeople button,.yGrid button,.yMini,.yStats>div,.yCycle,.yAuthor{padding:14px;gap:5px}
+ .yPeople button>strong{font-size:1.38rem}.yStats strong{font-size:1.22rem}
+ .yRecords button{grid-template-columns:1fr auto;gap:2px 6px}.yRecords button>small{grid-column:1/-1}
+ .yRow button,.yFilter button,.yHead>button{font-size:.84rem;padding:5px 10px;min-height:42px}
+ .yMeta dt,.yMeta dd{font-size:.84rem}.yCycle,.yAtlas{display:block}
+ .yWheel{width:88%}.yWheel button{font-size:.8rem}.yWheel>*{font-size:1rem}
+ .yFilter{display:grid;grid-template-columns:1fr 1fr}
+ .yFilter input{min-width:0;width:100%}
+ #ySites{max-height:202px;margin-bottom:14px}
+ .yFocus{gap:15px}.yFocus .yRow button{min-height:42px}
+ .yBox .yModel{height:65vh}.yBox .ySmall,.yHead p{font-size:.82rem}
+ .yFocus .yRow{gap:5px}.yDetail h3{font-size:1.7rem}
+ .yDiff p{font-size:.9rem}
+}
