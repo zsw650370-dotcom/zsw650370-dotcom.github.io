@@ -913,3 +913,5 @@ body[data-front="yes"] .hero h1{font-size:clamp(3.6rem,5.9vw,6rem);letter-spacin
 #yHome>.yRow button:nth-child(2){display:none}
 #yHome>.yRow button:nth-child(3){letter-spacing:0;font-size:.78rem}
 }
+#journey{position:relative;width:100%;overflow:auto;margin:12px auto;min-height:170px}
+#journey iframe.yyRead{position:absolute;left:0;top:0;border:0;margin:0;width:1650px;height:1100px;max-width:none;transform-origin:top left}

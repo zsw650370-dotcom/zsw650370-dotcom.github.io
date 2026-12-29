@@ -1502,7 +1502,7 @@ const people=[
 ['彭子益','圆运动 · 古中医学','以中气和升降浮沉为阅读线索，分清早期讲本、铅印本、后出主校本和续编的关系。','1940 年讲本、1947 年铅印本全卷、手稿、序跋、缺页与原始图版'],
 ['王凤麟','阴盘奇门 · 易学','依据可查的开课通知建立时间轴，按期次和主讲人登记。仅作术数史料阅读，不代表预测具有科学确定性。','面授原始音视频、课堂板书、讲师签署的原讲义、案例与问答；紫微斗数归属尚待核实']
 ];
-const names=people.map(x=>x[0]),sy='https://www.sanmin.com.tw/search?au=周左宇',lib='https://elib.nuist.edu.cn/mspace/searchDetailLocal/m58e670efc4e28949307adf594364f67f',z='https://www.zhongyibaodian.com/yuanyundongdeguzhongyixue/',xin='https://item.xhsd.com/items/1010000102382845',sn='https://rcshm.snnu.edu.cn/info/1010/4047.htm',sina='https://blog.sina.com.cn/s/blog_4cab288d010',st='https://www.sanmin.com.tw/product/index/',gh='https://github.com/Elwyn921/Acu361';
+const names=people.map(x=>x[0]),sy='https://www.sanmin.com.tw/search?au=周左宇',lib='https://elib.nuist.edu.cn/mspace/searchDetailLocal/m58e670efc4e28949307adf594364f67f',z='https://zhongyibaodian.com/yuanyundongdeguzhongyixue/',xin='https://item.xhsd.com/items/1010000102382845',sn='https://rcshm.snnu.edu.cn/info/1010/4047.htm',sina='https://blog.sina.com.cn/s/blog_4cab288d010',st='https://www.sanmin.com.tw/product/index/',gh='https://github.com/Elwyn921/Acu361';
 const published=[
 [0,'针灸篇 · 发行说明','汉唐原站','发行目录','据汉唐发行说明，十片 DVD-9，以《针灸大成》为教材。站内平台分集与原碟之间尚无逐集对照。','https://hantang.com/chinese/ch_Articles/acupuncdvd.htm','汉唐','E'],
 [1,'扁鵲針灸治療法則','1973','本人著作','目前查见的周左宇早期书目。出版记录可核，首印及完整内容仍需版权页与实书。',st+'002700564','启业书局','E'],
@@ -1543,7 +1543,7 @@ for(const [chapter,slug,desc] of [
  ['生命宇宙篇导言','26-1','生命宇宙篇的理论开篇，按传统学说阅读。']
 ])published.push([3,chapter,'校对本','网络整理',desc,(slug==='11-1'||slug==='14-1'||slug==='15-1'?z.replace('www.',''):z)+'1101-'+slug+'.html','中医宝典','D']);
 const ht='https://hantang.com/chinese/ch_Articles/',gz='https://tsg.gzy.edu.cn/info/1019/1349.htm',attachment='https://tsg.gzy.edu.cn/system/_content/download.jsp?owner=1974899887&urltype=news.DownloadAttachUrl&wbfileid=12047934';
-const origCount=published.length;
+
 for(const [slug,time,t,d] of [
  ['student1','2005-01-04','人紀班的師徒訓練方式','介绍人纪班如何安排师徒学习，可与其后的实习记述对读。'],
  ['yellowking1','2006-03-18','黃帝內經篇 · 随书与包装','3 月 18 日更新列十张碟，随附译本上下册及遗篇一册。2011 年总表列书二本，附件计数有别，保留两条记载。'],
@@ -1638,7 +1638,7 @@ function go(v,replace=false){
  draw();window.scrollTo(0,0)
 }
 function valid(v){return Object.prototype.hasOwnProperty.call(keyMap,v)||ids.includes(v)||/^atlas-[A-Z]{2}\d{1,2}$/.test(v)&&!!byCode(v.slice(6))}
-function closeMedia(){for(let u of activeMedia)URL.revokeObjectURL(u);activeMedia=[]}
+function closeMedia(){fitJ?.disconnect();for(let u of activeMedia)URL.revokeObjectURL(u);activeMedia=[]}
 const localURL=f=>{let u=URL.createObjectURL(f);activeMedia.push(u);return u};
 function readIds(m){return [...recs.filter(r=>relevant(r,m)),...cache.filter(x=>x.m===m)]}
 function library(list){
@@ -1650,11 +1650,27 @@ function course(list){
 const linked=(id)=>btn('find',id,'检索「'+id+'」');
 const mNav=()=>row(people.map(([n],i)=>nav(ids[i],n,page===ids[i])).join(''));
 const sectionsY=['卷首与读法','原理','古方','温病本气','儿病本气','时病本气','脉法','舌胎','药性提纲','金匮方解','伤寒论方解','生命宇宙','书后'];
-const chapterMap=[["4-0","前言"],["5-0","医家小传"],["6-0","全书概要"],["7-0","本书读法次序"],["9-1","序"],["9-2","读法总纲"],["9-3","上篇"],["9-4","中篇"],["9-5","下篇"],["9-6","传经篇"],["9-9","读法总结"],["10-2","二十四节气圆运动简明图说"],["10-3","阴阳"],["10-4","五行"],["10-5","六气"],["10-7","十二经圆运动图"],["10-8","二十四节气圆运动图"],["10-9","大气运动图说"],["11-1","古方上篇导言"],["11-2","理中丸证治本位的意义",1],["11-3","麦门冬汤证治本位的意义"],["11-4","小建中汤证治本位的意义"],["11-5","当归生姜羊肉汤证治本位的意义"],["11-8","荣卫的意义"],["11-9","桂枝汤证治本位的意义"],["11-10","麻黄汤证治本位的意义"],["11-11","桂枝麻黄各半汤证治本位的意义"],["11-12","四逆汤证治本位的意义"],["11-13","附子汤证治本位的意义"],["11-14","乌梅汤证治本位的意义"],["11-15","大承气汤证治本位的意义"],["11-17","小柴胡汤证治本位的意义"],["11-18","大柴胡汤证治本位的意义"],["11-19","古方上篇 图的说明"],["11-20","读伤寒论十方读法五条"],["12-1","温病本气篇导言"],["12-2","温病的意义"],["12-4","病在气分"],["12-5","病在肠胃"],["12-8","冬温"],["12-10","湿温"],["12-12","温病系阴虚亦系阳虚",1],["12-13","养阴液保阳根必先保中气"],["12-14","温病脉是虚象"],["12-16","温病出疹之关系"],["12-17","温病汗下之过"],["12-18","温病与燥病之分别"],["12-20","《内经》经文读法"],["12-21","《伤寒论》的温病经文解释"],["12-22","《温热经纬》与《温病条辨》的读法",1],["13-1","儿病本气篇导言"],["13-2","发热"],["13-3","大小便病"],["13-5","咳嗽"],["13-6","风病"],["13-10","倦怠"],["13-12","疳病"],["13-14","喉痛"],["13-16","猩红热"],["13-17","大头温"],["13-18","暑病"],["13-19","疹病"],["13-20","痘病"],["13-22","内热与内虚"],["13-23","阴虚"],["13-24","实证"],["13-25","辨别小儿病症之虚实"],["13-27","危证"],["13-28","脉法"],["14-1","时病本气篇导言",1],["14-2","暑病"],["14-3","霍乱"],["14-4","水泻"],["14-7","喉痛"],["14-9","燥气病"],["14-10","痧症"],["14-11","湿热病",1],["15-1","伤寒论方解上篇导言",1],["15-2","荣气本病方"],["15-7","荣卫双病兼里气湿寒方"],["15-11","荣卫病罢里燥方"],["15-13","少阴肾脏本病方"],["17-15","阳明胃腑寒证方"],["18-2","霍乱方"],["19-1","金匮方解篇导言"],["19-6","内伤肺痈肺痿上气"],["20-1","古方中篇导言"],["20-2","炙甘草汤证治本位的意义"],["20-3","茯苓杏仁甘草汤证治本位的意义"],["20-5","白头翁汤证治本位的意义"],["20-6","薯蓣丸证治本位的意义"],["20-8","黄芪五物汤证治本位的意义"],["20-10","大黄牡丹汤证治本位的意义"],["20-11","薏苡附子败酱散证治本位的意义"],["20-12","葶苈大枣泻肺汤证治本位的意义"],["20-13","甘麦大枣汤证本位的意义"],["20-14","温经汤证治本位的意义",1],["21-1","古方下篇导言"],["21-2","理中汤证治推论的意义"],["21-4","小建中汤证治推论的意义"],["21-6","肾气丸证治描论的意义",1],["21-9","茯苓杏仁甘草汤证治推论的意义"],["21-10","酸枣仁汤证推论的意义"],["21-11","白头翁汤证治推论得意义"],["21-12","薯蓣丸证治推论的意义"],["21-14","黄芪五物汤证治推论的意义"],["21-15","大黄蛰虫丸证治推论的意义"],["21-16","大黄牡丹汤薏苡附子败酱散证治推论的意义"],["21-18","甘麦大枣汤证治推论的意义"],["21-19","温经汤证治推论的意义"],["21-20","桂枝汤麻黄汤桂枝麻黄各半汤证治推论的意义"],["21-21","大承气汤核桃承气汤四逆汤附子汤乌梅丸证治推论的意义"],["21-22","大小柴胡汤证治推论的意义"],["21-23","再推论桂枝汤麻黄汤的意义"],["22-1","脉法篇导言"],["22-3","微弱二脉",1],["22-4","虚实二脉"],["22-7","弦缓二脉"],["22-17","指法与脉位"],["22-19","处方定药要自己立法"],["22-20","脉的原理"],["23-1","平人舌胎"],["23-4","温病舌胎"],["23-5","内伤的舌胎"],["23-6","虫病舌胎"],["23-7","阴虚舌胎"],["24-1","初学用药的提纲"],["24-2","中气药"],["24-3","脾胃土气药"],["24-4","肺与大肠金气药"],["25-0","肝胆木气药"],["25-2","君火相火药"],["25-4","常用药中特别注意药"],["26-1","生命宇宙篇导言"],["26-2","古中医学入门的指导"],["26-3","孔子的学说",1],["26-4","周秦诸子的学说"],["26-6","现代科学的证明"],["26-7","医学大概的意义"],["27-0","王养林书后"],["28-0","汪英时书后"],["29-0","王详瑞赞"]].map(([slug,t,alt],i)=>{
+const chapterMap=[["4-0","前言"],["5-0","医家小传"],["6-0","全书概要"],["7-0","本书读法次序"],["8-0","上编"],["9-1","序"],["9-2","读法总纲"],["9-3","上篇"],["9-4","中篇"],["9-5","下篇"],["9-6","传经篇"],["9-7","疑难篇"],["9-8","类伤寒病篇"],["9-9","读法总结"],["10-1","原理上篇导言"],["10-2","二十四节气圆运动简明图说"],["10-3","阴阳"],["10-4","五行"],["10-5","六气"],["10-6","人秉大气的五行而生脏腑"],["10-7","十二经圆运动图"],["10-8","二十四节气圆运动图"],["10-9","大气运动图说"],["11-1","古方上篇导言"],["11-2","理中丸证治本位的意义"],["11-3","麦门冬汤证治本位的意义"],["11-4","小建中汤证治本位的意义"],["11-5","当归生姜羊肉汤证治本位的意义"],["11-6","肾气丸证治本位的意义"],["11-7","大黄黄芩黄连泻心汤证治本位的意义"],["11-8","荣卫的意义"],["11-9","桂枝汤证治本位的意义"],["11-10","麻黄汤证治本位的意义"],["11-11","桂枝麻黄各半汤证治本位的意义"],["11-12","四逆汤证治本位的意义"],["11-13","附子汤证治本位的意义"],["11-14","乌梅汤证治本位的意义"],["11-15","大承气汤证治本位的意义"],["11-16","桃核承气汤证治本位的意义"],["11-17","小柴胡汤证治本位的意义"],["11-18","大柴胡汤证治本位的意义"],["11-19","古方上篇 图的说明"],["11-20","读伤寒论十方读法五条"],["12-1","温病本气篇导言"],["12-2","温病的意义"],["12-3","病在荣卫"],["12-4","病在气分"],["12-5","病在肠胃"],["12-6","病在血分"],["12-7","两感温病"],["12-8","冬温"],["12-9","鼠疫"],["12-10","湿温"],["12-11","温病的坏病"],["12-12","温病系阴虚亦系阳虚"],["12-13","养阴液保阳根必先保中气"],["12-14","温病脉是虚象"],["12-15","温病忌发汗何以温病非得汗不解"],["12-16","温病出疹之关系"],["12-17","温病汗下之过"],["12-18","温病与燥病之分别"],["12-19","温病误用石膏必死"],["12-20","《内经》经文读法"],["12-21","《伤寒论》的温病经文解释"],["12-22","《温热经纬》与《温病条辨》的读法"],["12-23","乌梅白糖汤治愈温病发热十五案"],["13-1","儿病本气篇导言"],["13-2","发热"],["13-3","大小便病"],["13-4","腹痛"],["13-5","咳嗽"],["13-6","风病"],["13-7","面红身痒"],["13-8","耳流脓"],["13-9","目病"],["13-10","倦怠"],["13-11","（疒颓）疝"],["13-12","疳病"],["13-13","虫病"],["13-14","喉痛"],["13-15","外感"],["13-16","猩红热"],["13-17","大头温"],["13-18","暑病"],["13-19","疹病"],["13-20","痘病"],["13-21","痄腮"],["13-22","内热与内虚"],["13-23","阴虚"],["13-24","实证"],["13-25","辨别小儿病症之虚实"],["13-26","感寒停食外治法"],["13-27","危证"],["13-28","脉法"],["13-29","看指纹法"],["14-1","时病本气篇导言"],["14-2","一、暑病"],["14-3","二、霍乱"],["14-4","三、水泻"],["14-5","四、痢疾"],["14-6","五、疟疾"],["14-7","六、喉痛"],["14-8","七、感冒"],["14-9","八、燥气病"],["14-10","九、痧症"],["14-11","十、湿热病"],["15-1","伤寒论方解上篇导言"],["15-2","荣气本病方"],["15-3","卫气本病方"],["15-4","荣卫双病方"],["15-5","荣卫双病气虚方"],["15-6","荣卫双病津虚方"],["15-7","荣卫双病兼里气湿寒方"],["15-8","荣卫双病兼里气燥热方"],["15-9","荣卫病罢里湿方"],["15-10","荣卫病罢里湿表虚方"],["15-11","荣卫病罢里燥方"],["15-12","太阴脾脏本病方"],["15-13","少阴肾脏本病方"],["15-14","厥阴肝脏本病方"],["15-15","阳明胃腑本病方"],["15-16","太阳膀胱腑本病方"],["15-17","少阳胆经本病方"],["16-1","荣卫本病方"],["16-2","荣卫兼阳明胃腑之经气病方"],["16-3","太阴脾脏本病方"],["16-4","少阴肾脏本病方"],["16-5","少阴肾脏与荣卫同病方"],["16-6","厥阴肝脏本病方"],["16-7","阳明胃腑本病方"],["16-8","阳明胃腑津虚方"],["16-9","阳明胃腑病有瘀血方"],["16-10","少阳胆经本病方"],["16-11","少阳胆经与荣卫同病方"],["17-1","荣卫坏入太阴脾脏方"],["17-2","荣卫坏伤中气方中复木燥方"],["17-3","荣卫坏入少阴肾脏方"],["17-4","荣卫坏入厥阴肝脏方"],["17-5","荣卫坏入阳明胃腑方"],["17-6","荣卫坏病中寒肺燥肝热方"],["17-7","荣卫坏病结胸方"],["17-8","荣卫坏病痞证方"],["17-9","太阴脾脏热证方"],["17-10","少阴肾脏热证方"],["17-11","少阴阳复吐证方"],["17-12","少阴阳复土胜水负方"],["17-13","厥阴肝脏热证方"],["17-14","小承气汤（方见前）"],["17-15","阳明胃腑寒证方"],["17-16","少阳胆经坏病方"],["17-17","少阳胆经坏病结胸痞证方"],["17-18","疑难篇三阳合并方"],["18-1","湿病方"],["18-2","霍乱方"],["18-3","大病瘥后喜唾方"],["18-4","伤寒愈后气逆方"],["18-5","大病愈后肺热积水方"],["18-6","大病愈后气热方"],["18-7","阴阳易方"],["19-1","金匮方解篇导言"],["19-2","内伤呕吐哕下利"],["19-3","内伤腹满寒疝宿食"],["19-4","内伤胸痹心痛短气"],["19-5","内伤痰饮咳嗽"],["19-6","内伤肺痈肺痿上气"],["19-7","内伤血痹虚劳"],["19-8","内伤奔豚"],["19-9","内伤消渴小便不利淋"],["19-10","内伤水气黄疸"],["19-11","内伤趺蹶手指臂肿转筋狐疝蛔虫"],["19-12","外科疮痈肠痈淫疮"],["19-13","外感历节中风"],["19-14","外感痉湿?⑴?"],["19-15","外感百合狐惑阴阳毒"],["19-16","妇人妊娠产后病及杂病"],["20-1","古方中篇导言"],["20-2","炙甘草汤证治本位的意义"],["20-3","茯苓杏仁甘草汤证治本位的意义"],["20-4","酸枣仁汤证治本位的意义"],["20-5","白头翁汤证治本位的意义"],["20-6","薯蓣丸证治本位的意义"],["20-7","生姜泻心汤证治本位的意义"],["20-8","黄芪五物汤证治本位的意义"],["20-9","大黄?V虫丸证治本位的意义"],["20-10","大黄牡丹汤证治本位的意义"],["20-11","薏苡附子败酱散证治本位的意义"],["20-12","葶苈大枣泻肺汤证治本位的意义"],["20-13","甘麦大枣汤证本位的意义"],["20-14","温经汤证治本位的意义"],["21-1","古方下篇导言"],["21-2","理中汤证治推论的意义"],["21-3","麦门冬汤证治推论的意义"],["21-4","小建中汤证治推论的意义"],["21-5","当归生姜羊肉汤证治推论的意义"],["21-6","肾气丸证治描论的意义"],["21-7","大黄黄芩黄连泻心汤证治推论的意义"],["21-8","炙甘草汤证治推论的意义"],["21-9","茯苓杏仁甘草汤证治推论的意义"],["21-10","酸枣仁汤证推论的意义"],["21-11","白头翁汤证治推论得意义"],["21-12","薯蓣丸证治推论的意义"],["21-13","生姜泻心汤证治推论的意义"],["21-14","黄芪五物汤证治推论的意义"],["21-15","大黄蛰虫丸证治推论的意义"],["21-16","大黄牡丹汤薏苡附子败酱散证治推论的意义"],["21-17","葶苈大枣泻肺汤证治推论的意义"],["21-18","甘麦大枣汤证治推论的意义"],["21-19","温经汤证治推论的意义"],["21-20","桂枝汤麻黄汤桂枝麻黄各半汤证治推论的意义"],["21-21","大承气汤核桃承气汤四逆汤附子汤乌梅丸证治推论的意义"],["21-22","大小柴胡汤证治推论的意义"],["21-23","再推论桂枝汤麻黄汤的意义"],["21-24","再推论承气汤四逆汤得意义"],["22-1","脉法篇导言"],["22-2","枯润二脉"],["22-3","微弱二脉"],["22-4","虚实二脉"],["22-5","松紧二脉"],["22-6","滑涩二脉"],["22-7","弦缓二脉"],["22-8","濡细二脉"],["22-9","大小二脉"],["22-10","芤革软硬四脉"],["22-11","浮沉迟数四脉"],["22-12","结促动代四脉"],["22-13","洪伏二脉"],["22-14","躁驶二脉"],["22-15","平人脉"],["22-16","真脏脉"],["22-17","指法与脉位"],["22-18","诊脉先分别脉的大体"],["22-19","处方定药要自己立法"],["22-20","脉的原理"],["23-1","平人舌胎"],["23-2","舌的部位"],["23-3","伤寒舌胎"],["23-4","温病舌胎"],["23-5","内伤的舌胎"],["23-6","虫病舌胎"],["23-7","阴虚舌胎"],["24-1","初学用药的提纲"],["24-2","中气药"],["24-3","脾胃土气药"],["24-4","肺与大肠金气药"],["25-0","肝胆木气药"],["25-1","肾家水火二气药"],["25-2","君火相火药"],["25-3","外感荣卫药"],["25-4","常用药中特别注意药"],["26-1","生命宇宙篇导言"],["26-2","古中医学入门的指导"],["26-3","孔子的学说"],["26-4","周秦诸子的学说"],["26-5","内经的学说"],["26-6","现代科学的证明"],["26-7","医学大概的意义"],["27-0","王养林书后"],["28-0","汪英时书后"],["29-0","王详瑞赞"]].map(([slug,sourceTitle],i)=>{
  const num=parseInt(slug),group=num<10?0:num===10?1:[11,20,21].includes(num)?2:num<=14?num-9:num<=18?10:num===19?9:num===22?6:num===23?7:num<=25?8:num===26?11:12;
- return {slug,t,group,i,url:(alt?z.replace('www.',''):z)+'1101-'+slug+'.html'}
+ const unclear=sourceTitle.includes('?'),t=unclear?'原站题名存疑 · '+slug:sourceTitle;
+ return {slug,t,sourceTitle,unclear,group,i,url:z+'1101-'+slug+'.html'}
 });
-const sourceBook=recs.find(r=>r.k===liBook),jouRec=recs.find(r=>r.url===jVideo);
+let fitJ;
+function zoomInterview(large=false){
+ const outer=$('#journey');if(!outer)return;
+ let ratio=Math.min(1,(outer.clientWidth-2)/1650)*(large?1.75:1);
+ outer.style.height=Math.round(1100*ratio)+'px';
+ outer.querySelector('iframe').style.transform='scale('+ratio+')';
+ outer.scrollLeft=large?outer.scrollWidth-outer.clientWidth:0
+}
+function bindInterview(){
+ const host=$('#journey');if(!host)return;
+ zoomInterview();
+ if(typeof ResizeObserver!=='undefined'){
+ fitJ=new ResizeObserver(()=>zoomInterview(host.dataset.zoom==='yes'));fitJ.observe(host)
+ }
+}
+const jouRec=recs.find(r=>r.url===jVideo);
 const streaming=recs.filter(r=>r.clip||r.url===jVideo);
 let srcFilter=-1,pgFilter=-1,pgWord='';
 function periodicals(m){
@@ -1663,7 +1679,7 @@ function periodicals(m){
 }
 function leadSource(m){
  const a=[['汉唐原站 · 课程与跟诊原页','2005 年师徒训练、五门发行记录与跟诊资料','r38'],['2007 · 周左宇口述史','陈擎文团队摄录，原站分三组问题',jouRec.k],['李可老中医医话医案','传承录音与手稿整理本 · 高校图书馆附件',liBook],['圆运动的古中医学',chapterMap.length+' 个篇目入口 · 网络校对本，未与铅印本逐页比对','pengtoc'],['王凤麟 · 易经文化授课报道','2008 年博客记录 · 紫微斗数授课归属待核',recs.find(r=>r.url.endsWith('0b15k.html')).k]][m];
- return '<div class="yyLead"><small>'+names[m]+'　/　资料选读</small><h3>'+a[0]+'</h3><p>'+a[1]+'</p>'+row((m===3?nav(a[2],'查阅篇目'):open(a[2],['打开原页','打开访谈','查看馆方入口','','查看报道'][m]))+btn('selectsrc',m,'更多资料 · '+(m===3?readIds(m).length:periodicals(m).length)))+'</div>'
+ return '<div class="yyLead"><small>'+names[m]+'　/　资料选读</small><h3>'+a[0]+'</h3><p>'+a[1]+'</p>'+row((m===3?nav(a[2],'查阅篇目'):open(a[2],['打开原页','打开访谈','查看馆方入口','','查看报道'][m]))+(page==='sources'&&srcFilter===m?nav(ids[m],'进入'+names[m]+'馆'):btn('selectsrc',m,'更多资料 · '+(m===3?readIds(m).length:periodicals(m).length))))+'</div>'
 }
 function newSources(){
  let m=srcFilter,ls=periodicals(m);
@@ -1675,11 +1691,11 @@ function newSources(){
 function tocButtons(){
  const kw=scholar.norm(pgWord.trim());
  let list=chapterMap.filter(c=>(pgFilter<0||c.group===pgFilter)&&(!kw||scholar.norm(c.t+' '+sectionsY[c.group]).includes(kw)));
- return note('当前索引 '+list.length+' 条')+sectionsY.map((g,i)=>{let group=list.filter(c=>c.group===i);return group.length?block(g, row(group.map(c=>btn('pageY',c.i,c.t)).join(''))):''}).join('')+(list.length?'':note('未找到相应篇名，试试缩短关键词。'))
+ return note('当前索引 '+list.length+' 条')+sectionsY.map((g,i)=>{let group=list.filter(c=>c.group===i);return group.length?block(g, row(group.map(c=>btn('pageY',c.i,({15:'上 · ',16:'中 · ',17:'下 · ',18:'类伤寒 · '}[parseInt(c.slug)]||'')+e(c.t))).join(''))):''}).join('')+(list.length?'':note('未找到相应篇名，试试缩短关键词。'))
 }
 function pengtoc(){
  let recent=chapterMap.find(c=>c.slug===get('pengLast',''));
- return title('圆运动的古中医学','中医宝典网络校对本 · '+chapterMap.length+' 个可追溯的篇目入口。按网上目录分组，收录范围不等于全书。')+
+ return title('圆运动的古中医学','中医宝典网络校对本 · '+chapterMap.length+' 个可追溯的篇目入口。按原站目录归并同页小节，含两个题名存疑的页面。篇名照录历史用语，仅供文献阅读，不作为医疗建议。')+
  row(nav('pengtoc','逐篇查阅')+nav('peng','彭子益馆')+nav('round','圆运动图读')+link('校对本目录 ↗',z)+(recent?btn('pageY',recent.i,'上次打开 · '+e(recent.t)):' 上次打开的篇目会保存在此浏览器'))+
  '<div class="yFilter"><input id="yyWord" aria-label="检索篇名" placeholder="例如：脉位、节气" value="'+e(pgWord)+'">'+pickList(['全部篇目',...sectionsY],pgFilter+1,'yyGroup','篇别')+btn('wipeY','','重置')+'</div><div id="yyToc">'+tocButtons()+'</div>'
 }
@@ -1691,7 +1707,7 @@ function showChapter(i){
  const ordered=chapterMap.filter(x=>(pgFilter<0||x.group===pgFilter)&&(!pgWord.trim()||scholar.norm(x.t+' '+sectionsY[x.group]).includes(scholar.norm(pgWord.trim()))));
  const group=ordered.includes(c)?ordered:chapterMap,j=group.indexOf(c);
  put('pengLast',c.slug);
- pop(e(c.t),'<div class="yBox yyRoom">'+note('彭子益相关文献 · '+sectionsY[c.group]+' · 网络校对本，未核铅印原页。外部页面若无法显示，请点原页。')+row((j?btn('pageY',group[j-1].i,'‹ 上一条'):'')+nav('pengtoc','篇目索引')+(group[j+1]?btn('pageY',group[j+1].i,'下一条 ›'):'')+link('打开原页 ↗',c.url))+openSource(c.url,c.t)+'</div>')
+ pop(e(c.t),'<div class="yBox yyRoom">'+(c.unclear?note('外站题名含乱码。原始显示为「'+e(c.sourceTitle)+'」，未补写药名或病名。'):'')+note('彭子益相关文献 · '+sectionsY[c.group]+' · 网络校对本，未核铅印原页。外部页面若无法显示，请点原页。')+row((j?btn('pageY',group[j-1].i,'‹ 上一条'):'')+nav('pengtoc','篇目索引')+(group[j+1]?btn('pageY',group[j+1].i,'下一条 ›'):'')+link('打开原页 ↗',c.url))+openSource(c.url,c.t)+'</div>')
 }
 function clipSrc(r,at=0){
  let [,id,p]=r.clip;
@@ -1725,7 +1741,7 @@ function preview(r){
  if(r.url.includes('/yuanyundongdeguzhongyixue/')){let c=chapterMap.find(x=>r.url.endsWith('1101-'+x.slug+'.html'));return row((c?btn('pageY',c.i,'阅读校对本'):'')+nav('pengtoc','篇目索引'))}
  if(r.url.startsWith(ht)||r.url.startsWith(jou)||r===recs[6]){
  const special=r.url===jVideo;
- return (special?row(link('查采访时间 ↗',jou+'news.aspx')+link('典藏说明 ↗',jou+'aboutthis.aspx')):'')+note(special?'采访日为 2007 年 2 月 28 日。请在原站三个下拉栏中选题。尚未取得逐句字幕。':'原站预览 · 页面若未显示，请通过上方来源进入。')+openSource(r.url,r.title,r.url.startsWith(jou))
+ return (special?row(link('查采访时间 ↗',jou+'news.aspx')+link('典藏说明 ↗',jou+'aboutthis.aspx')):'')+note(special?'采访日为 2007 年 2 月 28 日。请在原站三个下拉栏中选题。尚未取得逐句字幕。':'原站预览 · 页面若未显示，请通过上方来源进入。')+(special?row(btn('fitJ','','放大选题')+link('单独观看 ↗',jVideo))+'<div id="journey">'+openSource(r.url,r.title,true)+'</div>'+note('原站为旧版播放器。选题后若未加载，请单独打开，部分视频可能已失效。'):openSource(r.url,r.title,r.url.startsWith(jou)))
  }
  return ''
 }
@@ -1766,7 +1782,7 @@ function record(k){
  closeMedia();let b=row((r.file?'':btn('contrast',k,'与其他档案对读'))+btn('star',k,stars[k]?'取消收藏':'收藏档案',!!stars[k])+btn('mark',k,marked[k]?'取消已读':'标为已研读',!!marked[k])+btn('import',r.m,'添加原件')+nav(ids[r.m],names[r.m]+'馆'));
  pop(e(r.title),'<div class="yBox">'+b+(r.file?'<div id="yLocal"></div>':'<p>'+e(r.desc)+'</p>'+row(link('查阅来源 ↗',encodeURI(r.url))+(r.m===3?nav('round','圆运动图读'):r.m===1?nav('atlas','对读针灸图谱'):r.k==='r0'?btn('legacy',0,'打开针灸课'):''))+preview(r))+
  block('版本档案',fields(parts(r))+levels())+note('资料供学术研究。请勿根据历史医案自行针刺或使用方药。')+'</div>');
- if(r.file)viewFile(r);if(r.clip)bindCaption(r)
+ if(r.file)viewFile(r);if(r.clip)bindCaption(r);if(r.url===jVideo)bindInterview()
 }
 
 let storage;
@@ -1856,7 +1872,7 @@ function stats(){
  block('逐馆缺件',people.map(([n,,,g],m)=>'<p>'+nav(ids[m],n)+'　'+g+'</p>').join(''))+block('待核实清单',library(verified))
 }
 function saveList(){
- const payload={date,scope:'书目及线索，未取得原始出版物',chapterLinks:chapterMap.map(({t,group,url})=>({title:t,group:sectionsY[group],url})),catalog:recs.map(r=>({title:r.title,url:r.url,fields:Object.fromEntries(parts(r).map(([k,v])=>[k,v||'尚待核实']))})),missing:people.map(([name,,,gap])=>({name,gap})),legacy:subjects.map(s=>({name:s.title,records:s.rows,books:s.books,source:s.refs.map(r=>src[r]),grade:'E · 原盘待核'})),images:scholar.points.map(p=>[p.code,p.title,p.part,refUrl(p)])};
+ const payload={date,scope:'书目及线索，未取得原始出版物',chapterLinks:chapterMap.map(({t,sourceTitle,unclear,group,url})=>({title:t,sourceTitle,unclear,group:sectionsY[group],url})),catalog:recs.map(r=>({title:r.title,url:r.url,fields:Object.fromEntries(parts(r).map(([k,v])=>[k,v||'尚待核实']))})),missing:people.map(([name,,,gap])=>({name,gap})),legacy:subjects.map(s=>({name:s.title,records:s.rows,books:s.books,source:s.refs.map(r=>src[r]),grade:'E · 原盘待核'})),images:scholar.points.map(p=>[p.code,p.title,p.part,refUrl(p)])};
  let a=document.createElement('a');a.download='医易宝典-典藏清单-'+date+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
 }
 
@@ -2009,8 +2025,9 @@ function setPage(){
 async function onTap(ev){
  let b=ev.target.closest('[data-yi]');if(!b)return;
  let {yi:k,val:v}=b.dataset,j=+v,r=getRec(v);
- if(k==='go'){if(v==='sources')srcFilter=-1;return go(v)}
+ if(k==='go'){if(v==='sources')srcFilter=-1;if(v==='pengtoc'&&page!=='pengtoc'){pgFilter=-1;pgWord=''}return go(v)}
  if(k==='selectsrc'){srcFilter=j;return go('sources')}
+ if(k==='fitJ'){const big=$('#journey').dataset.zoom!=='yes';$('#journey').dataset.zoom=big?'yes':'no';zoomInterview(big);b.textContent=big?'适合窗口':'放大选题';return}
  if(k==='pageY')return showChapter(j);
  if(k==='matchY'||k==='wipeY'){pgFilter=-1;pgWord=k==='matchY'?v:'';return go('pengtoc')}
  if(k==='import')return importBox(j);

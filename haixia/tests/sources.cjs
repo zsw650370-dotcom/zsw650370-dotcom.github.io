@@ -14,7 +14,7 @@ async function checks(){
  assert(vault.delta('四两','五两').every(x=>x.includes('mark')))
  console.log('records',vault.recs.length)
  assert.equal(vault.recs.length,84);assert.equal(vault.streaming.length,13)
- assert.equal(new Set(vault.chapterMap.map(c=>c.url)).size,142)
+ assert.equal(new Set(vault.chapterMap.map(c=>c.url)).size,259)
  for(let c of vault.chapterMap){assert(!/[?<>&]/.test(c.t));assert(c.url.endsWith('1101-'+c.slug+'.html'));assert(c.group>=0&&c.group<=12)}
  assert.equal(new Set(vault.chapterMap.map(c=>c.group)).size,13)
  assert.equal(new Set(vault.streaming.map(r=>r.url)).size,13)
