@@ -891,3 +891,25 @@ body[data-front="yes"] .hero h1{font-size:clamp(3.6rem,5.9vw,6rem);letter-spacin
  .yFocus .yRow{gap:5px}.yDetail h3{font-size:1.7rem}
  .yDiff p{font-size:.9rem}
 }
+/* 原站与影音 */
+.yyLead{margin:18px 0;padding:20px 26px;background:linear-gradient(110deg,var(--panel),transparent);border-left:2px solid var(--gold)}
+.yyLead h3{font:600 1.34rem/1.55 var(--serif);margin:.3em 0}
+.yyLead small{letter-spacing:.12em;color:var(--red)}
+.yyLead p{color:var(--muted);line-height:1.8}
+.yyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:14px 0}
+.yyGrid .yyLead{margin:0;display:flex;flex-direction:column}
+.yyGrid .yyLead .yRow{margin-top:auto;padding-top:8px}
+.yBox .yyRead{background:#fff;display:block;margin:12px auto;height:65vh;min-height:320px}
+.yBox .yyVideo{display:block;margin-top:12px;aspect-ratio:16/9;height:auto;min-height:0;background:#14201e}
+.yySub input{width:100%}.yySub .yReading{max-height:32vh;overflow:auto}
+#yyLines button{display:block;width:100%;padding:9px;border-bottom:1px solid var(--line);line-height:1.6}
+#yyLines .active{color:var(--red);font-weight:600}
+#yyToc button{line-height:1.65;min-height:44px}
+@media(max-width:710px){
+.yyGrid{grid-template-columns:1fr}
+.yyLead{padding:15px 13px}.yyLead h3{font-size:1.17rem}
+#yHome>.yRow button:nth-child(7){display:none}
+#yHome>.yRow button:nth-child(6){display:inline-flex}
+#yHome>.yRow button:nth-child(2){display:none}
+#yHome>.yRow button:nth-child(3){letter-spacing:0;font-size:.78rem}
+}

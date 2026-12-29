@@ -1329,7 +1329,7 @@ function paint(){
  (a.pys.length?'<div class="skRow">拼音候选 '+choices(a.pys)+'</div>':'')+(a.changes.length?'<p>已规范为 '+e(a.s)+'</p>':'')+
  (focus?'<details><summary>查看同义词与古籍近义表达</summary>'+e(focus)+'</details>':'')+
  ((a.sensitive||a.intent.some(i=>i>=2&&i<=4)||forms.some(f=>a.s.includes(f))||a.pys.length)?'<p class="skCaution">'+(a.s.includes('筋')?'“筋”是口语描述，无法据此确定具体组织。':'')+'相关段落只供对读，匹配度不表示诊断概率。请勿照文自行针刺或用药。</p>':'')+'</div>'+
- vault.assoc(a)+vault.cross(a,results)+feature(a)+refine(a)+'<div class="skRow skFollow">'+groupBtn('follow','课程','相关课程')+groupBtn('follow','医案','类似医案')+groupBtn('follow','方剂','相关方剂')+groupBtn('follow','原文','对照原文')+groupBtn('follow','练习','课后练习')+'</div>'+
+ vault.assoc(a)+vault.tocMatches(a)+vault.cross(a,results)+feature(a)+refine(a)+'<div class="skRow skFollow">'+groupBtn('follow','课程','相关课程')+groupBtn('follow','医案','类似医案')+groupBtn('follow','方剂','相关方剂')+groupBtn('follow','原文','对照原文')+groupBtn('follow','练习','课后练习')+'</div>'+
  '<div class="skContinue"><input id="skNext" maxlength="100" aria-label="继续追问" placeholder="接着问，例如：伤寒论里有吗？"><button data-sk="next">追问</button></div>'+
  related(a)+
  '<div class="skCounts" role="status">'+(a.onlyType?'分类浏览':exact?'匹配全部词组 '+exact+' 条':'尚无完整匹配，以下为相关线索')+'　·　古籍 '+corpusCount+'/6　·　课程文稿 '+transCount+'/6 <span id="skNet">'+(failed.length?'部分文稿未加载':'')+'</span>'+(failed.length?groupBtn('retry','','重试'):'')+'</div><div id="skList"></div>'+coverage();
@@ -1542,7 +1542,69 @@ for(const [chapter,slug,desc] of [
  ['伤寒论方解上篇导言','15-1','伤寒论方解篇。请与六经原文读法的篇次区分。'],
  ['生命宇宙篇导言','26-1','生命宇宙篇的理论开篇，按传统学说阅读。']
 ])published.push([3,chapter,'校对本','网络整理',desc,(slug==='11-1'||slug==='14-1'||slug==='15-1'?z.replace('www.',''):z)+'1101-'+slug+'.html','中医宝典','D']);
-const recs=published.map(([m,title,year,type,desc,url,pub,grade],i)=>({k:'r'+i,m,title,year,type,desc,url,pub,grade}));
+const ht='https://hantang.com/chinese/ch_Articles/',gz='https://tsg.gzy.edu.cn/info/1019/1349.htm',attachment='https://tsg.gzy.edu.cn/system/_content/download.jsp?owner=1974899887&urltype=news.DownloadAttachUrl&wbfileid=12047934';
+const origCount=published.length;
+for(const [slug,time,t,d] of [
+ ['student1','2005-01-04','人紀班的師徒訓練方式','介绍人纪班如何安排师徒学习，可与其后的实习记述对读。'],
+ ['yellowking1','2006-03-18','黃帝內經篇 · 随书与包装','3 月 18 日更新列十张碟，随附译本上下册及遗篇一册。2011 年总表列书二本，附件计数有别，保留两条记载。'],
+ ['herbiology','2006-10-23','神農本草經 · 发行与讲义','6 月 6 日起的说明及 10 月寄送更新。九张碟中第九张为药物照片，另有上课讲义一册。'],
+ ['sunhanlun1','2007-01-06','傷寒論序言','序言及后续更新。八碟讲授六经，厥阴篇之后的内容移接金匮。3 月更新另记随书一册。'],
+ ['jian-kwa1','2007-05-20','金匱上課前言','记述金匮与伤寒篇的关系及写作参考书。页面另有 6 月 10 日的文字。'],
+ ['zangi','2007-07','人紀完成','文中将台北时间 7 月 30 日记作金匮完成日。与寄送日期分别记录。'],
+ ['jian-kwa2','2007-11','金匱正式上市','文中预告 11 月 26 日以后陆续寄送，提及末尾约六小时的案例解说。未核实逐碟起止时间。'],
+ ['cas2','2007 · 记录期','跟診案例研究篇','说明跟诊学生记录医案的方式，区分学员所记与教师本人的文字。'],
+ ['student2','2008-08-15','两周跟诊案例 · 八月上半月','署名与日期见文末。仅用于考察跟诊训练形式，不据此推断疗效。'],
+ ['study','2009','跟診案例簡述','汉唐原站的跟诊选例，需区别病历原件与公开叙述。'],
+ ['0715-0911','2009 · 记录期','七月十五日至九月十一日之案例简述','按文题标示观察时段，未据此推算病例数。'],
+ ['degidiary','年代待查','地紀日記','含写作设想与行记线索。不能据此认定《地纪》有完整定稿。'],
+ ['copyright4','2011-03-22','天紀與人紀的著作權聲明','载天纪创作年份为 1994 年，24 碟另附程序及配书信息。人纪五门列碟数依次为 10、10、9、8、10，总计 47 张。']
+])published.push([0,t,time,'汉唐原站',d,ht+slug+'.htm','汉唐中医','E']);
+const extra=[
+[1,'培公針灸驗案歌','年代待查','著作线索','沈邑颖在介绍周师著述时提到，此书记录孙培荣临床经验。未查得可核对的初版或稿本。','https://www.taaze.tw/products/11100634097.html','沈邑颖著作介绍','E'],
+[1,'周左宇醫道精要 · 二版附录音','2017','弟子整理','中山医学大学馆藏将沈邑颖列作著者兼讲述者。请与周左宇本人录音区分。','https://igrid.csmu.edu.tw/detail/243000/','橡实文化','D','二版 · ISBN 9789869419949 · 平装附光盘'],
+[2,'李可老中医医话医案','2020','录音与手稿整理','传承基地将录音与原始手稿整理成书。可经贵州中医药大学图书馆的悦读中医书单查阅附件，下载需要馆方验证码。出版文本、亲笔页影和原始录音分别核算。',gz,'中国中医药出版社','D','ISBN 9787513264617 · 187 页（书目著录）'],
+[2,'霹雳大医——李可','2016-09','手稿研究','张存悌、卓同年编著，内容说明列出包括未发表手稿在内的资料来源。后人分类研究，尚待逐页追溯手稿。','https://www.megbook.com.hk/mall/detail.jsp?proID=2893277','中国中医药出版社','D','ISBN 9787513236041'],
+[2,'回到古中医的路上 · 专访转载','2010 · 所标来源','访谈转载','转载页标示来源为《南风窗》，所载时间为 2010 年 12 月 31 日。首刊版面与访问录音均待查。','https://blog.sina.com.cn/s/blog_646dbb3b0100ot98.html','新浪博客转载','E'],
+[2,'传承基地成立一周年 · 记者报道','2012-03-23','媒体采访','记者袁建彰报道传承基地活动，保留采访语境。文章为新闻报道，未附完整原声。','https://news.sina.com.cn/o/2012-03-23/041024160612.shtml','信息时报 · 新浪新闻','D'],
+[2,'深圳讲座 · 早期网页说明','2009-01-09','讲座记录','该网页把演讲时间记作 2007 年 6 月 2 日，地点深圳，时长约 34 分 35 秒。未据相近时长与网络合辑配对。','https://www.byb.cn/doc_406.aspx','别有病网','E'],
+[2,'李可临证要旨 · 2 · 李可学术经验研读19讲','2021','学术研究','根据经验专辑进行专题研读的后出文献。书名中的“19讲”不表示找到李可本人录音。','https://jp.tfswufe.edu.cn/opac/book/9e31ef038127341ed3d1af3cb06bdca1','中国中医药出版社','D'],
+[4,'易经文化 · 留学生授课报道','2008-10-26','授课报道','原帖写到 6 月 8 日易经文化交流活动。日期栏记录发帖时间，未对讲师任职情况作判断。',sina+'0b15k.html','阴盘遁甲 · 新浪博客','E'],
+[4,'夏季培训班开课报道','2013-06-04','授课报道','文中介绍当年五月底开班情况，涉及八字、阴盘遁甲与大六壬。未见其他课程的讲师证据。',sina+'1g86e.html','阴盘遁甲 · 新浪博客','E'],
+[4,'诸家奇门“变、通”二字辨优劣','2014-03-04','奇门文章','查阅该博客对奇门流派的讨论。保留原发布账号，署名与本人稿件的关系待核。',sina+'1lqsd.html','阴盘遁甲 · 新浪博客','E']
+];
+const jou='https://acupun.site/',bioJ=jou+'masterJouLife.htm',jVideo=jou+'MasterVideoJou.aspx';
+for(const [title,year,desc] of [
+ ['針灸重點釋義','1971','典藏团队所列出版年早于书店著录的 1997 年版。'],
+ ['周公短文集粹','1984','团队记述由武仲瑛将周左宇的幽默短文结集。'],
+ ['針灸配穴思路','1987','另见 2009 年第十版书目，题名用字随各自来源保留。'],
+ ['針灸快針療法','1989','书店另列 2010 年第六版，尚未核对内容变动。'],
+ ['周公月波臨床精華錄','1993','临床资料线索。具体医案和作者原始记录尚待比对。'],
+ ['周左宇書畫小冊','1993','查找本人墨迹的书目线索。不能视作已有授课手稿。'],
+ ['三大經絡疾患之針灸治療法則','1999','经络著述线索。未查见可公开复用的原版影印页。']
+])extra.push([1,title,year,'早期著作线索',desc+' 出版年据典藏介绍，未见当年版权页。',bioJ,'再探当代针灸大成','E']);
+extra.push(
+ [1,'周左宇老师行医七十年的一生 · 口述史专辑','2007-02-28','录像采访','据陈擎文团队的采访记录，摄录约三小时。原站分为行医经历、孙派针灸的教法与特色、给学习者的建议。不同项目页记载的问答数不一致，未计为分集或完整母带。',jVideo,'再探当代针灸大成','E'],
+ [1,'孙培荣医案 · 周左宇整理线索','年代待查','医案索引','据典藏计划说明，周左宇协助整理孙培荣的临床医案。病例归属孙培荣，不能改作周左宇个人病例。',jou+'SearchSunCase.aspx','陈擎文团队','D'],
+ [1,'孙派针灸三代传承','年代待查','师承资料','典藏项目传承表将武仲瑛、周左宇及孙宝琳列于第二代。',jou+'masterSunGeneration.htm','陈擎文团队','D']);
+const liBook='r'+(published.length+2);
+published.push(...extra);
+const filmsStart=published.length;
+const screenList=[
+...['首届扶阳论坛分享','讲伤寒 · 一','讲伤寒 · 二','肿瘤篇','专访 · 伤寒论中的附子与乌头','专访 · 阴阳、元气与中气','慈济国际人医年会视频讲话','回归张仲景 · 经方古中医','第八期全国经方临床运用高级研修班演讲'].map((t,j)=>[2,'BV1iF411D73w',j+1,t,['01:33:24','18:12','16:30','53:17','08:36','05:46','50:50','34:37','21:40'][j],'2023-09-15']),
+[2,'ZIrkfQoTkn4',1,'山西靈石奇才李可中醫專訪 · 圓運動的中醫古醫學','','上传日期待核'],
+[4,'BV1tv411r7hx',1,'道家阴盘奇门遁甲传人王凤麟教授','','2020-11-13'],
+[4,'BV1Mwh5eoEq8',1,'阴盘奇门线下课 · 字幕版 01','','2024-06-30']
+];
+const watchURL=([,v,j])=>v.startsWith('BV')?'https://www.bilibili.com/video/'+v+'/?p='+j:'https://www.youtube.com/watch?v='+v;
+for(const info of screenList){
+ let [m,v,j,t,d,y]=info;
+ published.push([m,t,y,'网络影音',(v==='BV1iF411D73w'?'李可合辑 P'+j+' · 平台显示 '+d+'。':v==='BV1Mwh5eoEq8'?'标题标有字幕版，系后出版本，字幕与原声未逐句核对。':'')+'按公开页面登记。日期指平台发布，讲者、录制年代、剪辑及母带均待核对。',watchURL(info),v.startsWith('BV')?'哔哩哔哩':'YouTube','E'])
+}
+const recs=published.map(([m,title,year,type,desc,url,pub,grade],i)=>({k:'r'+i,m,title,year,type,desc,url,pub,grade,edition:published[i][8],clip:screenList[i-filmsStart]}));
+recs[3].url=st+'003517690';recs[3].edition='平装 · 142 页 · ISBN 9789579726023';
+recs[4].url=st+'002700569';recs[4].edition='第十版 · 平装 · 173 页';
+recs[5].url=st+'002700568';recs[5].edition='第六版 · 平装 · 131 页';
+recs[3].desc='此条为启业 1997 年书目，早期出版线索见 1971 年条目。';
 const relevant=(r,m)=>r.m===m||m===2&&r.type==='主校本';
 const collections=['名家馆','中医馆','经络穴位馆','医案馆','圆运动馆','易学馆','藏书阁','影音馆','原版典藏馆','智能检索','学力测评','我的学习','典藏进度中心'];
 const targets=['masters','medicine','atlas','t5','round','yi','t2','t1','archive','t6','t8','t7','stats'];
@@ -1553,8 +1615,8 @@ const row=s=>'<div class="yRow">'+s+'</div>';
 const note=s=>'<p class="ySmall">'+s+'</p>';
 const block=(title,s)=>'<section class="ySection"><h3>'+title+'</h3>'+s+'</section>';
 const title=(text,sub)=>'<div class="yHead"><div><small>'+intro+'</small><h2>'+e(text)+'</h2><p>'+e(sub)+'</p></div>'+nav('all','全馆目录')+'</div>';
-const keyMap={masters:'名家馆',medicine:'中医馆',atlas:'经络穴位馆',round:'圆运动馆',yi:'易学馆',archive:'原版典藏馆',stats:'典藏进度中心',all:'全馆目录',practice:'识穴练习',desk:'我的原件'};
-const catalog=()=>'<div class="yGrid">'+targets.map((v,i)=>nav(v,collections[i])).join('')+nav('desk','我的原件')+'</div>';
+const keyMap={sources:'原站与影音',pengtoc:'圆运动篇目',masters:'名家馆',medicine:'中医馆',atlas:'经络穴位馆',round:'圆运动馆',yi:'易学馆',archive:'原版典藏馆',stats:'典藏进度中心',all:'全馆目录',practice:'识穴练习',desk:'我的原件'};
+const catalog=()=>'<div class="yGrid">'+targets.map((v,i)=>nav(v,collections[i])).join('')+nav('sources','原站与影音')+nav('pengtoc','圆运动篇目')+nav('desk','我的原件')+'</div>';
 const ids=['ni','zhou','li','peng','wang'];
 let page='masters',marked=get('vault-mark',{}),stars=get('vault-star',{}),ac=get('vault-skill',{}),cache=[],screen='all',cho=[],views=[],imgs={},activeMedia=[],selectedTab='skin',compare=[],roundMode=0;
 function bar(){
@@ -1562,7 +1624,7 @@ function bar(){
  const list=[['t0','首页'],['masters','名家馆'],['medicine','中医馆'],['atlas','经络穴位馆'],['round','圆运动馆'],['yi','易学馆'],['t6','智能检索'],['all','全馆目录']];
  $('#nav').innerHTML=list.map(([v,l])=>nav(v,l,tab===9?simple===v:v==='t'+tab)).join('');
  let root=$('#yHome');root.hidden=!(tab===0&&!group&&!q.value);
- root.innerHTML=root.hidden?'':'<div class="yStrip">'+people.map(([n,s],i)=>'<button data-yi="go" data-val="'+ids[i]+'"><strong>'+n+'</strong><small>'+s+'</small></button>').join('')+'</div>'+row(nav('t2','藏书阁')+nav('t1','影音馆')+nav('t5','医案馆')+nav('archive','原版典藏馆')+nav('stats','典藏进度')+nav('t8','学力测评')+nav('t7','我的学习'));
+ root.innerHTML=root.hidden?'':'<div class="yStrip">'+people.map(([n,s],i)=>'<button data-yi="go" data-val="'+ids[i]+'"><strong>'+n+'</strong><small>'+s+'</small></button>').join('')+'</div>'+row(nav('t2','藏书阁')+nav('t1','影音馆')+nav('sources','原站与影音')+nav('t5','医案馆')+nav('archive','原版典藏馆')+nav('stats','典藏进度')+nav('t8','学力测评')+nav('t7','我的学习'));
  if(tab===0&&!group)$('#heading').textContent='倪海厦 · 学科总览';
  
  if(tab===9){$('#heading').textContent=keyMap[page]||'名家馆';render()}
@@ -1587,17 +1649,104 @@ function course(list){
 }
 const linked=(id)=>btn('find',id,'检索「'+id+'」');
 const mNav=()=>row(people.map(([n],i)=>nav(ids[i],n,page===ids[i])).join(''));
+const sectionsY=['卷首与读法','原理','古方','温病本气','儿病本气','时病本气','脉法','舌胎','药性提纲','金匮方解','伤寒论方解','生命宇宙','书后'];
+const chapterMap=[["4-0","前言"],["5-0","医家小传"],["6-0","全书概要"],["7-0","本书读法次序"],["9-1","序"],["9-2","读法总纲"],["9-3","上篇"],["9-4","中篇"],["9-5","下篇"],["9-6","传经篇"],["9-9","读法总结"],["10-2","二十四节气圆运动简明图说"],["10-3","阴阳"],["10-4","五行"],["10-5","六气"],["10-7","十二经圆运动图"],["10-8","二十四节气圆运动图"],["10-9","大气运动图说"],["11-1","古方上篇导言"],["11-2","理中丸证治本位的意义",1],["11-3","麦门冬汤证治本位的意义"],["11-4","小建中汤证治本位的意义"],["11-5","当归生姜羊肉汤证治本位的意义"],["11-8","荣卫的意义"],["11-9","桂枝汤证治本位的意义"],["11-10","麻黄汤证治本位的意义"],["11-11","桂枝麻黄各半汤证治本位的意义"],["11-12","四逆汤证治本位的意义"],["11-13","附子汤证治本位的意义"],["11-14","乌梅汤证治本位的意义"],["11-15","大承气汤证治本位的意义"],["11-17","小柴胡汤证治本位的意义"],["11-18","大柴胡汤证治本位的意义"],["11-19","古方上篇 图的说明"],["11-20","读伤寒论十方读法五条"],["12-1","温病本气篇导言"],["12-2","温病的意义"],["12-4","病在气分"],["12-5","病在肠胃"],["12-8","冬温"],["12-10","湿温"],["12-12","温病系阴虚亦系阳虚",1],["12-13","养阴液保阳根必先保中气"],["12-14","温病脉是虚象"],["12-16","温病出疹之关系"],["12-17","温病汗下之过"],["12-18","温病与燥病之分别"],["12-20","《内经》经文读法"],["12-21","《伤寒论》的温病经文解释"],["12-22","《温热经纬》与《温病条辨》的读法",1],["13-1","儿病本气篇导言"],["13-2","发热"],["13-3","大小便病"],["13-5","咳嗽"],["13-6","风病"],["13-10","倦怠"],["13-12","疳病"],["13-14","喉痛"],["13-16","猩红热"],["13-17","大头温"],["13-18","暑病"],["13-19","疹病"],["13-20","痘病"],["13-22","内热与内虚"],["13-23","阴虚"],["13-24","实证"],["13-25","辨别小儿病症之虚实"],["13-27","危证"],["13-28","脉法"],["14-1","时病本气篇导言",1],["14-2","暑病"],["14-3","霍乱"],["14-4","水泻"],["14-7","喉痛"],["14-9","燥气病"],["14-10","痧症"],["14-11","湿热病",1],["15-1","伤寒论方解上篇导言",1],["15-2","荣气本病方"],["15-7","荣卫双病兼里气湿寒方"],["15-11","荣卫病罢里燥方"],["15-13","少阴肾脏本病方"],["17-15","阳明胃腑寒证方"],["18-2","霍乱方"],["19-1","金匮方解篇导言"],["19-6","内伤肺痈肺痿上气"],["20-1","古方中篇导言"],["20-2","炙甘草汤证治本位的意义"],["20-3","茯苓杏仁甘草汤证治本位的意义"],["20-5","白头翁汤证治本位的意义"],["20-6","薯蓣丸证治本位的意义"],["20-8","黄芪五物汤证治本位的意义"],["20-10","大黄牡丹汤证治本位的意义"],["20-11","薏苡附子败酱散证治本位的意义"],["20-12","葶苈大枣泻肺汤证治本位的意义"],["20-13","甘麦大枣汤证本位的意义"],["20-14","温经汤证治本位的意义",1],["21-1","古方下篇导言"],["21-2","理中汤证治推论的意义"],["21-4","小建中汤证治推论的意义"],["21-6","肾气丸证治描论的意义",1],["21-9","茯苓杏仁甘草汤证治推论的意义"],["21-10","酸枣仁汤证推论的意义"],["21-11","白头翁汤证治推论得意义"],["21-12","薯蓣丸证治推论的意义"],["21-14","黄芪五物汤证治推论的意义"],["21-15","大黄蛰虫丸证治推论的意义"],["21-16","大黄牡丹汤薏苡附子败酱散证治推论的意义"],["21-18","甘麦大枣汤证治推论的意义"],["21-19","温经汤证治推论的意义"],["21-20","桂枝汤麻黄汤桂枝麻黄各半汤证治推论的意义"],["21-21","大承气汤核桃承气汤四逆汤附子汤乌梅丸证治推论的意义"],["21-22","大小柴胡汤证治推论的意义"],["21-23","再推论桂枝汤麻黄汤的意义"],["22-1","脉法篇导言"],["22-3","微弱二脉",1],["22-4","虚实二脉"],["22-7","弦缓二脉"],["22-17","指法与脉位"],["22-19","处方定药要自己立法"],["22-20","脉的原理"],["23-1","平人舌胎"],["23-4","温病舌胎"],["23-5","内伤的舌胎"],["23-6","虫病舌胎"],["23-7","阴虚舌胎"],["24-1","初学用药的提纲"],["24-2","中气药"],["24-3","脾胃土气药"],["24-4","肺与大肠金气药"],["25-0","肝胆木气药"],["25-2","君火相火药"],["25-4","常用药中特别注意药"],["26-1","生命宇宙篇导言"],["26-2","古中医学入门的指导"],["26-3","孔子的学说",1],["26-4","周秦诸子的学说"],["26-6","现代科学的证明"],["26-7","医学大概的意义"],["27-0","王养林书后"],["28-0","汪英时书后"],["29-0","王详瑞赞"]].map(([slug,t,alt],i)=>{
+ const num=parseInt(slug),group=num<10?0:num===10?1:[11,20,21].includes(num)?2:num<=14?num-9:num<=18?10:num===19?9:num===22?6:num===23?7:num<=25?8:num===26?11:12;
+ return {slug,t,group,i,url:(alt?z.replace('www.',''):z)+'1101-'+slug+'.html'}
+});
+const sourceBook=recs.find(r=>r.k===liBook),jouRec=recs.find(r=>r.url===jVideo);
+const streaming=recs.filter(r=>r.clip||r.url===jVideo);
+let srcFilter=-1,pgFilter=-1,pgWord='';
+function periodicals(m){
+ let all=recs.filter(a=>a.url.startsWith(ht)||a.url===jVideo||a.clip||a.k===liBook||a.url.startsWith(jou)&&!a.url.endsWith('masterJouLife.htm')||a.type==='访谈转载'||a.type==='媒体采访'||a.type==='奇门文章'||a.type==='授课报道'||a.type==='讲座记录');
+ return all.filter(r=>m<0||r.m===m)
+}
+function leadSource(m){
+ const a=[['汉唐原站 · 课程与跟诊原页','2005 年师徒训练、五门发行记录与跟诊资料','r38'],['2007 · 周左宇口述史','陈擎文团队摄录，原站分三组问题',jouRec.k],['李可老中医医话医案','传承录音与手稿整理本 · 高校图书馆附件',liBook],['圆运动的古中医学',chapterMap.length+' 个篇目入口 · 网络校对本，未与铅印本逐页比对','pengtoc'],['王凤麟 · 易经文化授课报道','2008 年博客记录 · 紫微斗数授课归属待核',recs.find(r=>r.url.endsWith('0b15k.html')).k]][m];
+ return '<div class="yyLead"><small>'+names[m]+'　/　资料选读</small><h3>'+a[0]+'</h3><p>'+a[1]+'</p>'+row((m===3?nav(a[2],'查阅篇目'):open(a[2],['打开原页','打开访谈','查看馆方入口','','查看报道'][m]))+btn('selectsrc',m,'更多资料 · '+(m===3?readIds(m).length:periodicals(m).length)))+'</div>'
+}
+function newSources(){
+ let m=srcFilter,ls=periodicals(m);
+ return title('原站与影音','保留出版、采访和网络上传三种日期。点击条目打开来源或平台播放器，外站内容由发布方提供。')+row(['全部',...names].map((name,i)=>btn('selectsrc',i-1,name,i-1===m)).join(''))+
+ (m>=0?leadSource(m):'<div class="yyGrid">'+names.map((_,i)=>leadSource(i)).join('')+'</div>')+
+ (m!==3?block('访谈与影音 · '+ls.filter(r=>streaming.includes(r)).length,ls.some(r=>streaming.includes(r))?library(ls.filter(r=>streaming.includes(r))):note('原盘对照与分集入口见倪海厦馆。')+nav('ni','倪海厦馆'))+block('原站、书籍及报道',library(ls.filter(r=>!streaming.includes(r)))):block('彭子益 · 版本与篇目',library(readIds(3))))+
+ note('课程与医案仅作史料阅读，不据以自行针刺或用药。')
+}
+function tocButtons(){
+ const kw=scholar.norm(pgWord.trim());
+ let list=chapterMap.filter(c=>(pgFilter<0||c.group===pgFilter)&&(!kw||scholar.norm(c.t+' '+sectionsY[c.group]).includes(kw)));
+ return note('当前索引 '+list.length+' 条')+sectionsY.map((g,i)=>{let group=list.filter(c=>c.group===i);return group.length?block(g, row(group.map(c=>btn('pageY',c.i,c.t)).join(''))):''}).join('')+(list.length?'':note('未找到相应篇名，试试缩短关键词。'))
+}
+function pengtoc(){
+ let recent=chapterMap.find(c=>c.slug===get('pengLast',''));
+ return title('圆运动的古中医学','中医宝典网络校对本 · '+chapterMap.length+' 个可追溯的篇目入口。按网上目录分组，收录范围不等于全书。')+
+ row(nav('pengtoc','逐篇查阅')+nav('peng','彭子益馆')+nav('round','圆运动图读')+link('校对本目录 ↗',z)+(recent?btn('pageY',recent.i,'上次打开 · '+e(recent.t)):' 上次打开的篇目会保存在此浏览器'))+
+ '<div class="yFilter"><input id="yyWord" aria-label="检索篇名" placeholder="例如：脉位、节气" value="'+e(pgWord)+'">'+pickList(['全部篇目',...sectionsY],pgFilter+1,'yyGroup','篇别')+btn('wipeY','','重置')+'</div><div id="yyToc">'+tocButtons()+'</div>'
+}
+function openSource(url,t,interactive=false){
+ return '<iframe class="yyRead" title="'+e(t)+'" referrerpolicy="no-referrer" sandbox="'+(interactive?'allow-scripts allow-same-origin allow-forms allow-presentation':'')+'" allowfullscreen src="'+e(url)+'"></iframe>'
+}
+function showChapter(i){
+ const c=chapterMap[i];if(!c)return;
+ const ordered=chapterMap.filter(x=>(pgFilter<0||x.group===pgFilter)&&(!pgWord.trim()||scholar.norm(x.t+' '+sectionsY[x.group]).includes(scholar.norm(pgWord.trim()))));
+ const group=ordered.includes(c)?ordered:chapterMap,j=group.indexOf(c);
+ put('pengLast',c.slug);
+ pop(e(c.t),'<div class="yBox yyRoom">'+note('彭子益相关文献 · '+sectionsY[c.group]+' · 网络校对本，未核铅印原页。外部页面若无法显示，请点原页。')+row((j?btn('pageY',group[j-1].i,'‹ 上一条'):'')+nav('pengtoc','篇目索引')+(group[j+1]?btn('pageY',group[j+1].i,'下一条 ›'):'')+link('打开原页 ↗',c.url))+openSource(c.url,c.t)+'</div>')
+}
+function clipSrc(r,at=0){
+ let [,id,p]=r.clip;
+ return id.startsWith('BV')?'https://player.bilibili.com/player.html?bvid='+id+'&p='+p+'&autoplay=0&danmaku=0&t='+Math.floor(at):'https://www.youtube-nocookie.com/embed/'+id+'?cc_load_policy=1&hl=zh-CN&rel=0&start='+Math.floor(at)
+}
+function clipPane(r){
+ let choices=screenList.map((v,i)=>[v,recs[filmsStart+i]]).filter(([v])=>v[0]===r.m);
+ return row(choices.map(([v,d],i)=>btn('record',d.k,v[1]==='BV1iF411D73w'?'P'+v[2]:v[1]==='ZIrkfQoTkn4'?'圆运动专访':i?'字幕版片段':'人物介绍',r===d)).join(''))+
+ '<div id="yyView">'+frame(clipSrc(r),r.title,'yyVideo')+'</div>'+
+ '<details class="yySub" open><summary>字幕与定位</summary>'+note('本站尚无逐句核对稿。可在播放器查看平台字幕，或选择个人 SRT / VTT 文件。所选内容仅供当前页面使用，点击句子按秒请求跳转，是否生效取决于平台。')+
+ '<input type="file" id="yyTrack" accept=".srt,.vtt" aria-label="选取本机字幕"><div id="yyLines" aria-live="polite"></div></details>'
+}
+function bindCaption(r){
+ let file=$('#yyTrack'),box=$('#yyLines');if(!file||!box)return;
+ file.onchange=async()=>{
+ let f=file.files[0];if(!f)return;
+ try{
+ const data=await f.arrayBuffer();let text=new TextDecoder().decode(data);if(text.includes('�'))text=new TextDecoder('gb18030').decode(data);
+ const cues=parseSub(text);if(!cues.length){box.textContent='未读到有效时间轴。请核对格式。';return}
+ box.innerHTML='<input type="search" placeholder="在字幕中查找" aria-label="查找字幕"><div class="yReading"></div>';
+ const entry=box.querySelector('input'),pane=box.querySelector('div');
+ function paint(){const list=cues.filter(c=>scholar.norm(c.line).includes(scholar.norm(entry.value.trim())));pane.innerHTML=note(list.length+' 句 · 本机文件，时间轴未核对')+list.map(c=>'<button type="button" data-second="'+c.start+'">'+clock(c.start)+'　'+e(c.line)+'</button>').join('')}
+ entry.oninput=paint;paint();
+ pane.onclick=ev=>{let b=ev.target.closest('button[data-second]');if(!b)return;pane.querySelector('.active')?.classList.remove('active');b.classList.add('active');$('#yyView').innerHTML=frame(clipSrc(r,+b.dataset.second),r.title,'yyVideo')}
+ }catch{box.textContent='字幕文件读取失败，请重新选择。'}
+ }
+}
+function preview(r){
+ if(r.k===liBook)return block('馆方电子书',note('贵州中医药大学图书馆 · 第八届全国“悦读中医”书单。馆方要求输入验证码，附件完整性及是否含手稿影像待核。')+row(link('前往馆方下载页 ↗',e(attachment))+link('核对书目与页数 ↗','https://books.google.com/books?id=zAxvzwEACAAJ')+nav('desk','导入已取得的电子书')));
+ if(r.clip)return clipPane(r);
+ if(r.url.includes('/yuanyundongdeguzhongyixue/')){let c=chapterMap.find(x=>r.url.endsWith('1101-'+x.slug+'.html'));return row((c?btn('pageY',c.i,'阅读校对本'):'')+nav('pengtoc','篇目索引'))}
+ if(r.url.startsWith(ht)||r.url.startsWith(jou)||r===recs[6]){
+ const special=r.url===jVideo;
+ return (special?row(link('查采访时间 ↗',jou+'news.aspx')+link('典藏说明 ↗',jou+'aboutthis.aspx')):'')+note(special?'采访日为 2007 年 2 月 28 日。请在原站三个下拉栏中选题。尚未取得逐句字幕。':'原站预览 · 页面若未显示，请通过上方来源进入。')+openSource(r.url,r.title,r.url.startsWith(jou))
+ }
+ return ''
+}
+function tocMatches(a){
+ let q=scholar.norm(a.raw).replace(/彭子益|圆运动的古中医学|圆运动|章节|查找|关于|原文|讲过|哪些|查阅|[的，。？、\s]/g,'');
+ if(q.length<2||a.urgent||a.excludes.length)return '';
+ let hits=chapterMap.filter(c=>scholar.norm(c.t).replaceAll('的','').includes(q));
+ return hits.length?'<div class="yBox">'+note('圆运动 · 网络校对本篇名命中 '+hits.length+' 条，非原书全文匹配')+row(hits.slice(0,6).map(c=>btn('pageY',c.i,c.t)).join('')+btn('matchY',e(q),'查看更多'))+'</div>':''
+}
+
 function master(m){
  const [n,s,d,gap,...periods]=people[m],list=readIds(m),events=[...periods,...list.filter(r=>/^\d{4}/.test(r.year)).map(r=>r.year+'｜'+r.title)].sort();
  let resources=m===0?course(subjects):'';
  let links=[nav('t5','诊疗日记'),nav('atlas','经络图谱'),nav('peng','彭子益著作'),nav('round','二十四节气图读'),nav('yi','易学专题')];
- return title(n+'馆',s)+mNav()+'<div class="yMini"><p>'+d+'</p>'+note('已研读 '+list.filter(x=>marked[x.k]).length+' / '+list.length+' 条档案'+(m===0?' · 课程进度见「我的学习」':''))+row(links[m]+linked(n)+btn('import',m,'添加本机资料')+nav('desk','版本对照'))+'</div>'+resources+
+ return title(n+'馆',s)+mNav()+'<div class="yMini"><p>'+d+'</p>'+note('已研读 '+list.filter(x=>marked[x.k]).length+' / '+list.length+' 条档案'+(m===0?' · 课程进度见「我的学习」':''))+row(links[m]+linked(n)+btn('import',m,'添加本机资料')+nav('desk','版本对照'))+'</div>'+leadSource(m)+resources+
  block('馆藏与线索',row(['全部','书目','课程','医案','本机'].map((x,j)=>btn('shelf',j,x,!j)).join(''))+'<div id="yShelf">'+library(list)+'</div>')+
  block('时间轴 · 按书目与公告日期',events.map(t=>'<p>'+e(t)+'</p>').join(''))+block('尚缺原始资料',note(gap))
 }
 function getRec(k){return [...recs,...cache].find(x=>x.k===k)}
 function levels(){return '<details><summary>版本等级与判断依据</summary>'+note('S 手稿、母带或原始录音　·　A 生前初刊或首发　·　B 已核对影印或原盘　·　C 内容可证一致的复制件　·　D 后人整理、校订、研究　·　E 原件或版本待查。等级只描述距离原件的程度。')+'</details>'}
-const parts=(r)=>[['归档人物',names[r.m]],['资料性质',r.type],['书目、公告或录入日期',r.year],['出版者或来源',r.pub],['版本等级',r.grade+' 级'],['创作时间 / 首次出版',null],['实际录制日期 / 完整时长',r.duration?clock(r.duration):null],['版本、印次 / 原页数',r.edition],['原始文件',r.file?r.file.type+' · '+r.file.size+' 字节':null],['删减与后期编辑',null],['SHA-256',r.digest],['公开授权',r.file?'仅保存在本机':'仅收录书目或索引，未获得原件公开许可'],['获取或编目日期',r.added||date],['核查线索',r.desc],['仍缺',r.file?'底本对照与版本鉴定':'原件、版本证据、完整性及授权记录']];
+const parts=(r)=>[['归档人物',names[r.m]],['资料性质',r.type],['书目、公告或录入日期',r.year],['出版者或来源',r.pub],['版本等级',r.grade+' 级'],['创作时间 / 首次出版',null],['实际录制日期 / 完整时长',r.url===jVideo?'2007-02-28 · 未核完整时长':r.duration?clock(r.duration):null],['版本、印次 / 原页数',r.edition],['原始文件',r.file?r.file.type+' · '+r.file.size+' 字节':null],['删减与后期编辑',null],['SHA-256',r.digest],['公开授权',r.file?'仅保存在本机':'仅收录书目或索引，未获得原件公开许可'],['获取或编目日期',r.added||date],['核查线索',r.desc],['仍缺',r.file?'底本对照与版本鉴定':'原件、版本证据、完整性及授权记录']];
 const fields=arr=>'<dl class="yMeta">'+arr.map(([k,v])=>'<dt>'+e(k)+'</dt><dd>'+e(v||'尚待核实')+'</dd>').join('')+'</dl>';
 function contrast(data){
  const other=recs.filter(a=>a.k!==data.k).sort((a,b)=>(a.m!==data.m)-(b.m!==data.m));
@@ -1615,9 +1764,9 @@ function contrast(data){
 function record(k){
  let r=getRec(k);if(!r)return say('本机未找到资料');
  closeMedia();let b=row((r.file?'':btn('contrast',k,'与其他档案对读'))+btn('star',k,stars[k]?'取消收藏':'收藏档案',!!stars[k])+btn('mark',k,marked[k]?'取消已读':'标为已研读',!!marked[k])+btn('import',r.m,'添加原件')+nav(ids[r.m],names[r.m]+'馆'));
- pop(e(r.title),'<div class="yBox">'+b+(r.file?'<div id="yLocal"></div>':'<p>'+e(r.desc)+'</p>'+row(link('查阅来源 ↗',encodeURI(r.url))+(r.m===3?nav('round','圆运动图读'):r.m===1?nav('atlas','对读针灸图谱'):r.m===0?btn('legacy',0,'打开针灸课'):'')))+
+ pop(e(r.title),'<div class="yBox">'+b+(r.file?'<div id="yLocal"></div>':'<p>'+e(r.desc)+'</p>'+row(link('查阅来源 ↗',encodeURI(r.url))+(r.m===3?nav('round','圆运动图读'):r.m===1?nav('atlas','对读针灸图谱'):r.k==='r0'?btn('legacy',0,'打开针灸课'):''))+preview(r))+
  block('版本档案',fields(parts(r))+levels())+note('资料供学术研究。请勿根据历史医案自行针刺或使用方药。')+'</div>');
- if(r.file)viewFile(r)
+ if(r.file)viewFile(r);if(r.clip)bindCaption(r)
 }
 
 let storage;
@@ -1703,11 +1852,11 @@ function stats(){
  const localDuration=cache.reduce((s,r)=>s+(r.duration||0),0),verified=pools.filter(r=>r.grade==='E');
  const cards=[['新编资料档案',n+' 条'],['取得完整原件',full+' 份'],['早期版本已核验',cert+' 份'],['原件完整率',(full*100/n).toFixed(1)+'%'],['尚缺完整原件',(100-full*100/n).toFixed(1)+'%'],['版本待查 · E 级',verified.length+' 条'],['后出整理与研究',pools.filter(r=>r.grade==='D').length+' 条'],['本机资料',cache.length+' 件']];
  return title('典藏进度中心','编目更新 '+date+'　·　以下比例只统计新编档案的原件取得情况，未计入研究者私人文件。')+'<div class="yStats">'+cards.map(([l,v])=>'<div><small>'+l+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+row(btn('export','','导出版本清单')+nav('archive','查看全部档案')+nav('desk','我的原件'))+
- block('站内资源 · 分项统计',fields([['既有资料',subjects.length+' 个专题 · '+chapters.length+' 篇分章索引 · '+assessmentRows.length+' 道原有题'],['古籍正文',classicGzip.length+' 部电子转录，页数未核'],['影音',tracks.size+' 组外部播放器目录 · '+eps+' 个分集索引，未核总时长'],['本机已读时长元数据',clock(localDuration)+' · 只计已打开并读取时长的个人音视频'],['逐段核验字幕','尚未核实覆盖时长与比例 · 个人导入 '+subs.length+' 份时间轴文件'],['诊疗日记',caseNum+' 条目录，未逐篇核实病例数'],['穴位图谱',scholar.points.length+' 穴 · 两种视图 · '+Object.values(plates).flat().length+' 张经脉分区图'],['专项练习',scholar.points.length*4+' 道按图谱字段生成，未经逐题人工审核']]))+
+ block('站内资源 · 分项统计',fields([['既有资料',subjects.length+' 个专题 · '+chapters.length+' 篇分章索引 · '+assessmentRows.length+' 道原有题'],['新增影音',streaming.length+' 条外站入口（含访谈、分集及片段） · 未取得母带'],['圆运动校对本',chapterMap.length+' 条外部篇目定位 · 不计为独立原书'],['古籍正文',classicGzip.length+' 部电子转录，页数未核'],['影音',tracks.size+' 组外部播放器目录 · '+eps+' 个分集索引，未核总时长'],['本机已读时长元数据',clock(localDuration)+' · 只计已打开并读取时长的个人音视频'],['逐段核验字幕','尚未核实覆盖时长与比例 · 个人导入 '+subs.length+' 份时间轴文件'],['诊疗日记',caseNum+' 条目录，未逐篇核实病例数'],['穴位图谱',scholar.points.length+' 穴 · 两种视图 · '+Object.values(plates).flat().length+' 张经脉分区图'],['专项练习',scholar.points.length*4+' 道按图谱字段生成，未经逐题人工审核']]))+
  block('逐馆缺件',people.map(([n,,,g],m)=>'<p>'+nav(ids[m],n)+'　'+g+'</p>').join(''))+block('待核实清单',library(verified))
 }
 function saveList(){
- const payload={date,scope:'书目及线索，未取得原始出版物',catalog:recs.map(r=>({title:r.title,url:r.url,fields:Object.fromEntries(parts(r).map(([k,v])=>[k,v||'尚待核实']))})),missing:people.map(([name,,,gap])=>({name,gap})),legacy:subjects.map(s=>({name:s.title,records:s.rows,books:s.books,source:s.refs.map(r=>src[r]),grade:'E · 原盘待核'})),images:scholar.points.map(p=>[p.code,p.title,p.part,refUrl(p)])};
+ const payload={date,scope:'书目及线索，未取得原始出版物',chapterLinks:chapterMap.map(({t,group,url})=>({title:t,group:sectionsY[group],url})),catalog:recs.map(r=>({title:r.title,url:r.url,fields:Object.fromEntries(parts(r).map(([k,v])=>[k,v||'尚待核实']))})),missing:people.map(([name,,,gap])=>({name,gap})),legacy:subjects.map(s=>({name:s.title,records:s.rows,books:s.books,source:s.refs.map(r=>src[r]),grade:'E · 原盘待核'})),images:scholar.points.map(p=>[p.code,p.title,p.part,refUrl(p)])};
  let a=document.createElement('a');a.download='医易宝典-典藏清单-'+date+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
 }
 
@@ -1816,8 +1965,12 @@ function circle(){
 function render(){
  let root=$('#workspace'),p=page,m=ids.indexOf(p);
  let html=m>=0?master(m):p==='masters'?title('名家馆','从人物进入著作、课程与版本年表。每条线索均标明与原件的关系。')+
- '<div class="yPeople">'+people.map(([n,s,d],i)=>'<button data-yi="go" data-val="'+ids[i]+'"><small>〇'+'一二三四五'[i]+'　/　'+s+'</small><strong>'+n+'</strong><p>'+d+'</p><em>查看档案　↗</em></button>').join('')+'</div>'+row(nav('archive','原版典藏馆')+nav('stats','典藏进度中心')):p==='all'?title('全馆目录','选择馆藏或学习工具。')+catalog()+mNav()+nav('t3','原文手记'):p==='archive'?archive():p==='stats'?stats():p==='desk'?desk():p==='round'?circle():p==='medicine'?title('中医馆','选读人纪课程、针灸图谱与各家著作。')+row(nav('atlas','经络穴位馆')+nav('round','圆运动馆')+nav('t5','医案馆'))+course(subjects.filter(s=>s.id<=4||[16,17,18].includes(s.id)))+block('名家书目及文献',library(recs.filter(r=>r.m>0&&r.m<4))):p==='yi'?title('易学馆','天纪专题与道家奇门的档案分开编目。仅作传统文化研究。')+course(subjects.filter(s=>s.group==='天纪'||s.id===12))+row(nav('wang','王凤麟馆'))+block('奇门与六壬开课公告',library(readIds(4))):p==='practice'?practice():pointPage(nowPoint());
+ '<div class="yPeople">'+people.map(([n,s,d],i)=>'<button data-yi="go" data-val="'+ids[i]+'"><small>〇'+'一二三四五'[i]+'　/　'+s+'</small><strong>'+n+'</strong><p>'+d+'</p><em>查看档案　↗</em></button>').join('')+'</div>'+row(nav('archive','原版典藏馆')+nav('stats','典藏进度中心')):p==='all'?title('全馆目录','选择馆藏或学习工具。')+catalog()+mNav()+nav('t3','原文手记'):p==='sources'?newSources():p==='pengtoc'?pengtoc():p==='archive'?archive():p==='stats'?stats():p==='desk'?desk():p==='round'?circle():p==='medicine'?title('中医馆','选读人纪课程、针灸图谱与各家著作。')+row(nav('atlas','经络穴位馆')+nav('round','圆运动馆')+nav('t5','医案馆'))+course(subjects.filter(s=>s.id<=4||[16,17,18].includes(s.id)))+block('名家书目及文献',library(recs.filter(r=>r.m>0&&r.m<4))):p==='yi'?title('易学馆','天纪专题与道家奇门的档案分开编目。仅作传统文化研究。')+course(subjects.filter(s=>s.group==='天纪'||s.id===12))+row(nav('wang','王凤麟馆'))+block('奇门与六壬开课公告',library(readIds(4))):p==='practice'?practice():pointPage(nowPoint());
  root.innerHTML='<section class="yBox">'+html+'</section>';
+ if(p==='pengtoc'&&document.getElementById){
+  $('#yyWord').oninput=ev=>{pgWord=ev.target.value;$('#yyToc').innerHTML=tocButtons()};
+  $('#yyGroup').onchange=ev=>{pgFilter=ev.target.selectedIndex-1;$('#yyToc').innerHTML=tocButtons()}
+ }
  if(p.startsWith('atlas'))wirePoint();if(p==='practice')showImages(root)
 }
 function cross(a,list){
@@ -1829,8 +1982,8 @@ function cross(a,list){
  let focus=who.length?who:[0,1,2,3,4],html='';
  for(let m of focus){
  let docs=readIds(m).filter(r=>{
- let t=scholar.norm([r.title,r.desc,r.pub,r.type,r.m===3&&r.type==='网络整理'?'圆运动的古中医学':'',r.text||''].join(' '));
- return !a.excludes.some(w=>t.includes(w))&&(only&&!extra||keys.some(g=>g.some(w=>w.length>1&&t.includes(w))))});
+ let t=scholar.norm([r.title,r.desc,r.pub,r.type,r.year,r.edition||'',r.m===3&&r.type==='网络整理'?'圆运动的古中医学':'',r.text||''].join(' '));
+ return !a.excludes.some(w=>t.includes(w))&&(only&&!extra||extra.length>=2&&t.includes(extra)||keys.some(g=>g.some(w=>w.length>1&&t.includes(w))))});
  let ni=m===0?list.filter(t=>t.d.source===2).slice(0,3):[];
  if(!docs.length&&!who.length)continue;
  html+='<div class="yAuthor"><h4>'+names[m]+'</h4>'+row(nav(ids[m],'进入学术馆')+ni.map(({d})=>'<button data-sk="open" data-v="'+d.uid+'">'+e(d.name)+' · 行 '+(d.line+1)+'</button>').join(''))+(docs.length?library(docs):ni.length?'':note('暂未找到可靠出处。'))+'</div>'
@@ -1846,7 +1999,7 @@ function assoc(a){
 }
 function extras(){
  let root=$('#workspace');if(!root||!document.getElementById)return;
- let html=tab===7?row(nav('desk','我的原件与批注')+nav('practice','识穴练习')+nav('stats','典藏进度')):tab===2?row(nav('archive','跨名家书目')+nav('desk','本机影印与校读')+nav('round','圆运动图读')):tab===1?row(nav('desk','个人音视频与字幕')+nav('wang','易学开课档案')):tab===4?library([...recs,...cache].filter(r=>stars[r.k])):tab===5?row(nav('li','李可临证文献')+nav('zhou','周左宇验案书目')+nav('peng','彭子益著述')):tab===8?row(nav('practice','经络穴位专项练习')):'';
+ let html=tab===7?row(nav('desk','我的原件与批注')+nav('practice','识穴练习')+nav('stats','典藏进度')):tab===2?row(nav('pengtoc','圆运动篇目')+nav('archive','跨名家书目')+nav('desk','本机影印与校读')+nav('round','圆运动图读')):tab===1?row(nav('sources','名家访谈与影音')+nav('desk','个人音视频与字幕')+nav('wang','易学开课档案')):tab===4?library([...recs,...cache].filter(r=>stars[r.k])):tab===5?row(nav('li','李可临证文献')+nav('zhou','周左宇验案书目')+nav('peng','彭子益著述')):tab===8?row(nav('practice','经络穴位专项练习')):'';
  if(html)root.insertAdjacentHTML('afterbegin','<div class="yBox">'+html+'</div>')
 }
 function setPage(){
@@ -1856,7 +2009,10 @@ function setPage(){
 async function onTap(ev){
  let b=ev.target.closest('[data-yi]');if(!b)return;
  let {yi:k,val:v}=b.dataset,j=+v,r=getRec(v);
- if(k==='go')return go(v);
+ if(k==='go'){if(v==='sources')srcFilter=-1;return go(v)}
+ if(k==='selectsrc'){srcFilter=j;return go('sources')}
+ if(k==='pageY')return showChapter(j);
+ if(k==='matchY'||k==='wipeY'){pgFilter=-1;pgWord=k==='matchY'?v:'';return go('pengtoc')}
  if(k==='import')return importBox(j);
  if(k==='store'){b.disabled=true;try{await persist()}finally{b.disabled=false}return}
  if(k==='record')return record(v);
@@ -1865,7 +2021,7 @@ async function onTap(ev){
  let set=k==='mark'?marked:stars;set[v]=!set[v];put(k==='mark'?'vault-mark':'vault-star',set);b.setAttribute('aria-pressed',!!set[v]);b.textContent=k==='mark'?set[v]?'取消已读':'标为已研读':set[v]?'取消收藏':'收藏档案';if(tab===9)render();return
  }
  if(k==='shelf'){
- let m=ids.indexOf(page),all=readIds(m),p=all.filter(r=>!j||[false,/著作|校本|版本|整理/.test(r.type),/授课|发行|video|audio/.test(r.type),/医案|病案|验案|临床经验/.test(r.desc),!!r.file][j]);$('#yShelf').innerHTML=(m===0&&j===2?course(subjects.filter(s=>film[s.id])):m===0&&j===3?nav('t5','医案馆'):'')+library(p);
+ let m=ids.indexOf(page),all=readIds(m),p=all.filter(r=>!j||[false,/著作|校本|版本|整理/.test(r.type),/授课|发行|影音|采访|讲座|汉唐原站|video|audio/.test(r.type),/医案|病案|验案|临床经验|跟诊|案例/.test(r.desc+r.type+r.title),!!r.file][j]);$('#yShelf').innerHTML=(m===0&&j===2?course(subjects.filter(s=>film[s.id])):m===0&&j===3?nav('t5','医案馆'):'')+library(p);
  b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return
  }
  if(k==='audit')return audit();
@@ -1874,9 +2030,10 @@ async function onTap(ev){
  if(k==='legacy')return show(j);
  if(k==='phase'){phase=j;$('#yRelation').innerHTML=relation();return}
  if(k==='season'){roundMode=j;render();return}
+ if(k==='groupY'){pgFilter=j+1;pgWord='';return go('pengtoc')}
  if(k==='chapter'){
  let arr=[['r18','r19','r20','r21'],['r32'],['r28'],['r29'],['r33'],['r22'],['r34'],['r35'],['r30'],['r36'],['r37']][j];
- b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#yChapter').innerHTML='<h4>'+e(b.textContent)+'</h4>'+(arr.length?library(arr.map(getRec)):note('该篇尚缺独立核验的正文。'))+row(link('查校对本总目录 ↗',z)+link('对照版本目录 ↗',xin));return
+ b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#yChapter').innerHTML='<h4>'+e(b.textContent)+'</h4>'+(arr.length?library(arr.map(getRec)):note('该篇尚缺独立核验的正文。'))+row(btn('groupY',j,'本篇索引')+link('查校对本总目录 ↗',z)+link('对照版本目录 ↗',xin));return
  }
  if(k==='region')return scholar.showBody();
  if(k==='area'){zone=v;needle='';return go('atlas-'+scholar.points.find(t=>t.part===zone).code)}
@@ -1907,12 +2064,12 @@ async function onTap(ev){
  if(k==='page')return compareEdit(j)
 }
 if(document.getElementById){
- document.addEventListener('click',onTap);dialog.addEventListener('close',closeMedia);
+ document.addEventListener('click',onTap);dialog.addEventListener('close',()=>{if(!dialog.open){$('#yyView')?.replaceChildren();$('#inside .yyRead')?.remove();closeMedia()}});
  if(valid(location.hash.slice(1))){tab=9;page=location.hash.slice(1)}
  window.addEventListener('hashchange',()=>{let v=location.hash.slice(1);if(valid(v))go(v,true);else if(!v&&tab===9)changeTab(0)});
  initLocal()
 }
-return {setPage,extras,go,assoc,cross,task,delta,people,recs,render,packs,plates}
+return {setPage,extras,go,assoc,tocMatches,chapterMap,streaming,cross,task,delta,people,recs,render,packs,plates}
 })();
 displayPrefs();
 
