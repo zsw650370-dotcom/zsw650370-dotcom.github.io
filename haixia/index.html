@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#F8F6F0">
 <title>倪海厦学术资料馆 · 海厦书阁</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%20width%3D%2244%22%20height%3D%2244%22%20aria-hidden%3D%22true%22%3E%3Cpath%20fill%3D%22%23A63D2F%22%20d%3D%22M7%202L74%203Q79%203%2078%2010L77%2073Q77%2078%2071%2078L8%2077Q2%2077%202%2072V9Q2%202%207%202Z%22%2F%3E%3Cg%20fill%3D%22%23fff8e7%22%3E%3Cpath%20d%3D%22M38%2010h4l1%205c8%208%2021%2012%2029%208-3%206-9%209-17%2010H25Q13%2032%208%2023C17%2027%2030%2023%2037%2015Z%20M18%2035h44v3H18zM22%2038h4v16h-4zm32%200h4v16h-4zm-20%200h3v17h-3zm9%200h3v17h-3zM10%2049q15-1%2029%208v11q-14-8-29-8zm60%200q-15-1-29%208v11q14-8%2029-8Z%22%2F%3E%3Cpath%20d%3D%22M8%2062q16-1%2031%208h2q15-9%2031-8v3q-16-1-31%207h-2Q24%2064%208%2065Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header><div class="wrap top">
@@ -16,7 +16,7 @@
 <section class="hero"><i class="clouds"></i><div class="wrap"><div class="overline">人纪　·　天纪　·　地纪</div>
 <h1>倪海厦学术资料馆<span aria-hidden="true">典藏</span></h1>
 <p>循经读典，听课研习。</p>
-<form role="search" id="form"><span id="glass"></span><input id="query" placeholder="搜索课程、药名、方剂、穴位或卦象" aria-label="搜索全部资料" type="search" autocomplete="off"><button>搜索</button></form><div class="humble"><button data-tab="3">原文手记</button><button id="profile">生平年表</button><button id="audit">版本与缺件</button></div>
+<form role="search" id="form"><span id="glass"></span><input id="query" maxlength="240" placeholder="说说哪里不舒服，或查课程、方剂…" aria-label="搜索全部资料" type="search" autocomplete="off"><button>搜索</button><div class="skSuggest" id="skSuggest" hidden></div></form><div class="humble"><button data-sk="body">按部位查</button><button data-tab="3">原文手记</button><button id="profile">生平年表</button><button id="audit">版本与缺件</button></div>
 </div></section>
 <div class="wrap" id="resumeStrip"></div><section class="wrap shelf">
 <div class="bar"><h2 id="heading">学科总览</h2><div id="groups" role="group" aria-label="按系列筛选"></div><div id="modes" role="group" aria-label="显示方式"></div></div>
@@ -26,5 +26,5 @@
 </main>
 <div id="dock" role="navigation" aria-label="常用入口"></div><footer class="wrap"><button id="about" aria-label="关于资料馆" title="关于资料馆"></button><span>海厦书阁　·　个人学术资料索引</span><button id="rules">收录与版本说明</button></footer>
 <dialog id="detail" aria-labelledby="dt"><div id="inside"></div></dialog><div id="toast" role="status"></div>
-<script src="data.js?v=5"></script><script src="app.js?v=8"></script>
+<script src="data.js?v=9"></script><script src="app.js?v=9"></script>
 </body></html>

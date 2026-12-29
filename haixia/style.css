@@ -706,3 +706,77 @@ body[data-theme="2"] .scoreMark:not(.advanced){filter:brightness(.78)}
 @media(min-width:711px) and (max-width:900px){
  body[data-front="yes"] .hero:after{background-position:88% center}
 }
+
+/* 查典问学 */
+#form,.skInput{position:relative}
+.hero:focus-within,.hero:has(#skSuggest:not([hidden])){overflow:visible;z-index:8}
+.skSuggest:not([hidden]){position:absolute;z-index:12;top:calc(100% + 5px);left:0;right:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #152f2821;max-height:38vh;overflow:auto;color:var(--ink)}
+.skSuggest small{grid-column:1/-1;color:var(--muted);padding:2px 10px}
+body #form .skSuggest button,.scholar .skSuggest button{justify-content:flex-start;text-align:left;color:var(--ink);font-size:.92rem;height:auto;min-height:40px;background:transparent;white-space:normal;overflow-wrap:anywhere;padding:5px 10px}
+body #form .skSuggest button:hover,.scholar .skSuggest button:hover{background:var(--paper);color:var(--red)}
+body #form .vMic,.vMic{background:transparent;color:var(--green);padding:0;width:36px;flex:none}
+#form input{min-width:0}
+.scholar,#skLegacy{max-width:1020px;margin:0 auto 25px;line-height:1.75}
+.skTop,.skBar,.skContinue,.skSort,.skActions,.skRow,.skTabs{display:flex;align-items:center;gap:9px}
+.skTop,.skSort{justify-content:space-between}
+.skTop h3,.skIntro h3,.skBox h3{font:600 1.4rem/1.5 var(--serif);letter-spacing:.08em;margin:9px 0}
+.skTop span,.skMeta,.skCounts,.skActions span,.skIntro p,.skCaution,.skBox small{color:var(--muted);font-size:.85rem}
+.skTop{margin-bottom:8px}
+.skInput,.skContinue input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);padding:12px 15px;border-radius:8px;display:flex}
+.skInput:focus-within{border-color:var(--green)}
+.skInput textarea{flex:1;min-width:0;resize:vertical;max-height:200px;background:none;font:inherit;color:var(--ink);border:none;outline:none;line-height:1.65}
+.skBar>button,.skContinue>button{align-self:stretch;border-radius:8px;padding:0 30px;letter-spacing:.1em;background:var(--accent);color:#fffef7}
+.skRow,.skActions{flex-wrap:wrap;margin:10px 0}
+.skRow b{font-size:.9rem;font-weight:550;margin-right:6px}
+.skRow button,.skActions button,.skSort button,.skTabs button,.skBox section button,.skCounts button,.skRefine>button{color:var(--green);border:1px solid var(--line);border-radius:5px;font-size:.9rem;padding:6px 13px;min-height:38px;white-space:normal;overflow-wrap:anywhere;background:var(--panel)}
+:is(.scholar,.skBox) button[aria-pressed=true],.skRow button:hover,.skActions button:hover,.skTabs button:hover{background:var(--accent);color:#fffefa;border-color:transparent}
+.scholar details,.skBox details,#skLegacy{border-top:1px solid var(--line);color:var(--muted);padding:10px 0;font-size:.92rem}
+.scholar summary,.skBox summary,#skLegacy summary{cursor:pointer;color:var(--green);padding:3px 0;font-weight:500}
+#skLegacy summary{margin-bottom:10px}
+.skIntro,.skAnalysis,.skWarn,.skEmpty{background:var(--panel);border-radius:8px;padding:17px 23px;margin:21px 0 14px;overflow-wrap:anywhere}
+.skIntro p{margin:13px 0 27px}
+.skAnalysis{border-left:3px solid var(--green)}
+.skWarn{border-left:3px solid var(--red)}
+.skWarn h3,.skAnalysis em,.skResult mark,.skBox mark{color:var(--red);background:none;font-style:normal;font-weight:600}
+.skAnalysis .skRow b{font:600 1.16rem var(--serif);color:var(--green)}
+.skAnalysis .skRow em{font-size:.85rem}
+.skCaution{line-height:1.7}
+.skFollow{margin:15px 0}
+.skContinue{margin-bottom:15px}
+.skContinue input{width:100%;padding:9px 14px}
+.skGraph{margin-bottom:12px}
+.skCounts{padding:10px 0}
+.skTabs{gap:5px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line);padding:0 0 10px}
+.skTabs button{flex:none;padding:7px 11px;background:transparent;border:0}
+.skSort{padding:10px 0}
+#skOrder{font:inherit;font-size:.9rem;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:7px}
+.skResult{border-top:1px solid var(--line);padding:20px 3px 10px;overflow-wrap:anywhere}
+.skTitle{font:600 1.24rem/1.6 var(--serif);letter-spacing:.04em;color:var(--green);white-space:normal;text-align:left;display:block;margin:6px 0}
+.skResult p,.skReader p,.skPair p{line-height:1.95;white-space:pre-wrap}
+.skActions span{margin-right:auto}
+.skBox{color:var(--ink);overflow-wrap:anywhere}
+.skBox p{margin:10px 0}
+.skBody{display:grid;grid-template-columns:240px 1fr;gap:20px}
+.skFigure{width:220px;position:relative;aspect-ratio:250/521;margin:0 auto;overflow:hidden;background:white;border-radius:8px}
+.skFigure img{position:absolute!important;left:0;top:0;width:200%!important;height:auto!important;max-width:none!important;margin:0!important}
+.skFigure.f1 img{left:-100%}
+.skFigure.f2{aspect-ratio:250/600}
+.skFigure.f2 img{width:384%!important;left:-232%;top:-10%}
+.skBox .skFigure .skSpot{position:absolute;padding:0;min-height:0;border:0;background:transparent;border-radius:40%}
+.skBox .skFigure .skSpot:is(:hover,:focus-visible){background:#35745b44}
+.skBox .skFigure .skSpot[aria-pressed=true]{background:#ae402a70;outline:1px solid #a63d2f}
+.skSelection{border-top:1px solid var(--line);padding-top:15px}
+.skPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.skPair section{border-top:1px solid var(--line);padding:12px 0}
+.skChain{border-left:2px solid var(--line);padding-left:13px}
+.skReader p{font-family:var(--serif);font-size:1.12rem}
+.skReader #skHit{padding:10px 15px;border-left:3px solid var(--red);background:var(--paper);scroll-margin-block:90px}
+.skLoading{padding:30px;color:var(--muted)}
+@media(max-width:760px){
+.skBody{grid-template-columns:1fr;gap:4px}.skFigure{width:157px}.skBody>div:first-child .skRow{justify-content:center}
+.skBar>button,.skContinue>button{padding:0 14px}.skInput{padding:9px}.skInput textarea{font-size:16px}.skTop h3{font-size:1.16rem}.skTop span{font-size:.74rem}
+.skRow,.skActions{gap:6px}.skRow button,.skActions button,.skSort button,.skTabs button,.skBox section button{font-size:.85rem;padding:7px 10px;min-height:41px}
+.skRow b,.skActions span{flex-basis:100%}.skAnalysis .skRow b{flex-basis:auto}.skIntro,.skAnalysis,.skWarn{padding:12px 14px}.skResult{padding:16px 0 8px}.skTitle{font-size:1.1rem}.skPair{gap:10px}.skPair h3{font-size:1rem}
+.skSuggest:not([hidden]){padding:6px}body #form .skSuggest button,.scholar .skSuggest button{font-size:.83rem;padding:6px}
+.skInput .skSuggest{right:-70px}#form .vMic{width:28px}.humble{flex-wrap:wrap;gap:10px}
+}

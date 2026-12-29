@@ -75,8 +75,8 @@ if('save'in d){const id=+d.save;if(favs.has(id))favs.delete(id);else favs.add(id
 if('close'in d)dialog.close();if('play'in d)localFile(+d.play,false);if('remove'in d)localFile(+d.remove,true);
 });
 $('#glass').innerHTML=icon('search',22);$('#about').innerHTML=icon('info',20);
-q.oninput=()=>{if(tab>=6){tab=0;group=0}if(!q.value){draw();return}if(!matching().length){const oldG=group,oldT=tab;group=0;tab=0;if(!matching().length&&oldT<5){group=oldG;tab=oldT}}draw()};
-$('#form').onsubmit=e=>{e.preventDefault();if(q.value.trim()&&!matching().length){tab=6;tag=0;group=0}draw();q.blur();$('.shelf').scrollIntoView({block:'start'})};
+q.oninput=()=>{if(document.getElementById)return;if(tab>=6){tab=0;group=0}if(!q.value){draw();return}if(!matching().length){const oldG=group,oldT=tab;group=0;tab=0;if(!matching().length&&oldT<5){group=oldG;tab=oldT}}draw()};
+$('#form').onsubmit=e=>{if(document.getElementById){e.preventDefault();q.blur();$('#skSuggest').hidden=true;return scholar.start(q.value)}e.preventDefault();if(q.value.trim()&&!matching().length){tab=6;tag=0;group=0}draw();q.blur();$('.shelf').scrollIntoView({block:'start'})};
 const film={
 0:['BV1dAngzXEA6',71,'针灸','Fav2V2MQJRU'],
 1:['BV1f14y1V7ox',78,'内经','eb0T1jBCXb0'],
@@ -143,7 +143,7 @@ async function renderRemote(path,root,keyword=''){
  const active=root.firstElementChild,content=await readSource(path);
  if(!active.isConnected)return;
  if(!content){active.textContent='未能连接文稿来源。可切换上方阅读内容，或点「单独打开」查看来源。';return}
- const lines=content.replace(/\r\n?/g,'\n').split('\n');
+ scholar.rememberChapter(path,content);const lines=content.replace(/\r\n?/g,'\n').split('\n');
  const per=40,total=Math.ceil(lines.length/per),old=get('pos-'+path,0);
  let page=Number.isInteger(old)&&old>=0&&old<total?old:0,key='',found=[],at=0;
  root.innerHTML='<div class="findbar"><input aria-label="检索本篇文稿" type="search" placeholder="在整篇文稿中查找"><span role="status"></span><button>上一处</button><button>下一处</button></div><article class="textview" tabindex="0"></article><div class="pager"><button>上页</button>'+pickList(Array.from({length:total},(_,i)=>'第 '+(i+1)+' 页 / '+total),page,'sheet','文稿翻页')+'<button>下页</button></div>';
@@ -309,7 +309,7 @@ function knowledge(){
  $('#quick').innerHTML=quick[tag].map(n=>'<button data-term="'+n+'">'+n+'</button>').join('');
  word.oninput=()=>{visibleCount=36;q.value=word.value;$('#matches').replaceChildren();listChapters()};
  word.onkeydown=e=>{if(e.key==='Enter')searchAll()};$('#allText').onclick=searchAll;
- listChapters()
+ listChapters();if(document.getElementById)scholar.mount()
 }
 function listChapters(){
  const term=aliases($('#word').value.trim()),root=$('#chapterList');
@@ -766,7 +766,7 @@ document.addEventListener('click',e=>{
 function preview(){
  return '<div class="examPreview"><span><strong>学力测评　'+levelLabel(state.level)+'</strong><small>'+state.log.length+' 场测评 · '+wrong().length+' 道错题 · '+due().length+' 道到期复习</small></span>'+act('enter','进入测评 →','elink')+'</div>'
 }
-return {home:()=>{screen='home';changeTab(8)},reviewCount:()=>due().length,openDue:()=>{kind='due';screen='errors';changeTab(8)},mount,preview,quick:id=>{let s=ids.indexOf(id);return s<0?'':act('quick:'+s,'课后测评','elink')}}
+return {fromSearch:pool=>{screen='home';changeTab(8);begin(2,pool,1,'检索专题练习')},home:()=>{screen='home';changeTab(8)},reviewCount:()=>due().length,openDue:()=>{kind='due';screen='errors';changeTab(8)},mount,preview,quick:id=>{let s=ids.indexOf(id);return s<0?'':act('quick:'+s,'课后测评','elink')}}
 })();
 
 
@@ -889,6 +889,551 @@ document.addEventListener('click',e=>{
  if('testToday'in d){dialog.close();exam.openDue()}
  if('save'in d&&favs.has(+d.save)){$('[data-save="'+d.save+'"]')?.classList?.add?.('ribbonDrop')}
 });
+const scholar=(()=>{
+const unique=a=>[...new Set(a.filter(Boolean))],e=esc;
+const split=s=>s.split(/\s+/).filter(Boolean);
+const books=['针灸大成','黄帝内经灵枢','神农本草经','伤寒论','金匮要略方论','黄帝内经素问'];
+const classicBase='garychowcmu/daizhigev20/4a6d6f2088825f132521d848c2ea86cf9c9a7620/医藏/';
+const canonURL=i=>encodeURI('https://github.com/'+classicBase.replace('v20/','v20/blob/')+books[i]+'.txt');
+const who='https://iris.who.int/bitstream/handle/10665/353407/9789290613831-eng.pdf?sequence=1';
+const safety='https://medlineplus.gov/ency/article/001927.htm';
+const tracks=[
+'手太阴肺经 LU 中府1胸部 云门2胸部 尺泽5肘部 孔最6前臂 列缺7前臂 经渠8前臂 太渊9手腕 鱼际10手掌 少商11手指',
+'手阳明大肠经 LI 商阳1手指 二间2手指 三间3手背 合谷4手背 阳溪5手腕 偏历6前臂 温溜7前臂 下廉8前臂 上廉9前臂 手三里10前臂 曲池11肘部 肩髃15肩部 迎香20面部',
+'足阳明胃经 ST 承泣1面部 地仓4面部 颊车6面部 下关7面部 天枢25腹部 梁丘34大腿 犊鼻35膝部 足三里36小腿 上巨虚37小腿 条口38小腿 下巨虚39小腿 丰隆40小腿 解溪41脚踝 冲阳42足背 内庭44足背 厉兑45脚趾',
+'足太阴脾经 SP 隐白1脚趾 太白3足部 公孙4足部 三阴交6小腿 地机8小腿 阴陵泉9小腿 血海10大腿 大包21胸部',
+'手少阴心经 HT 极泉1腋下 少海3肘部 灵道4前臂 通里5前臂 阴郄6前臂 神门7手腕 少府8手掌 少冲9手指',
+'手太阳小肠经 SI 少泽1手指 后溪3手部 腕骨4手部 阳谷5手腕 养老6前臂 支正7前臂 小海8肘部 肩贞9肩部 天宗11背部 听宫19面部',
+'足太阳膀胱经 BL 睛明1面部 攒竹2面部 天柱10颈部 肺俞13背部 心俞15背部 肝俞18背部 脾俞20背部 肾俞23腰部 委中40膝部 承山57小腿 昆仑60脚踝 申脉62足部 至阴67脚趾',
+'足少阴肾经 KI 涌泉1足底 然谷2足部 太溪3脚踝 大钟4脚踝 照海6脚踝 复溜7小腿 阴谷10膝部',
+'手厥阴心包经 PC 天池1胸部 天泉2上臂 曲泽3肘部 郄门4前臂 间使5前臂 内关6前臂 大陵7手腕 劳宫8手掌 中冲9手指',
+'手少阳三焦经 TE 关冲1手指 中渚3手背 阳池4手腕 外关5前臂 支沟6前臂 会宗7前臂 三阳络8前臂 四渎9前臂 天井10肘部 翳风17耳部',
+'足少阳胆经 GB 听会2耳部 率谷8头部 阳白14面部 风池20颈部 肩井21肩部 环跳30髋部 风市31大腿 阳陵泉34小腿 悬钟39小腿 丘墟40脚踝 足临泣41足背',
+'足厥阴肝经 LR 大敦1脚趾 行间2足背 太冲3足背 蠡沟5小腿 曲泉8膝部 章门13腹部 期门14胸部',
+'督脉 GV 命门4腰部 至阳9背部 大椎14颈部 风府16颈部 百会20头部 上星23头部 水沟26面部',
+'任脉 CV 中极3腹部 关元4腹部 气海6腹部 神阙8腹部 中脘12腹部 膻中17胸部 天突22颈部 承浆24面部'
+].map((row,i)=>{let [name,code,...a]=split(row);return {name,code,terms:a.map(s=>{let [,title,num,part]=s.match(/^(.+?)(\d+)(.+)$/);return {title,part,code:code+num,channel:name,track:i}})}});
+const points=tracks.flatMap(x=>x.terms),pointNames=points.map(x=>x.title);
+const forms=unique([...quick[2],...split('四君子汤 八珍汤 四物汤 六味地黄丸 小承气汤 调胃承气汤 大柴胡汤 桂枝加葛根汤 桂枝加芍药汤 黄连阿胶汤 栀子豉汤 麻子仁丸 芍药甘草汤 桂枝茯苓丸 酸枣仁汤 金匮肾气丸 肾气丸 甘麦大枣汤 小建中汤 大建中汤 当归四逆汤 半夏厚朴汤 吴茱萸汤 猪苓汤 茯苓四逆汤 苓桂甘枣汤 葛根黄芩黄连汤 生姜泻心汤 甘草泻心汤 黄芩汤 黄连汤 防己黄芪汤 麻黄附子细辛汤 桃核承气汤 五苓散 竹叶石膏汤 乌梅丸 麻黄杏仁甘草石膏汤 桂枝甘草汤 桂枝加龙骨牡蛎汤')]);
+const sections=['全部','经络','穴位','方剂','本草','医案','视频','原文','延伸学习'];
+const known=split('前臂 上臂 肘部 肩部 手腕 手掌 手指 手背 手部 头部 面部 颈部 胸部 背部 腰部 腹部 髋部 臀部 大腿 膝部 小腿 脚踝 足底 足背 脚趾 足部 耳部 腋下 眼睛 鼻子 咽喉 肋部');
+const concepts=`前臂 小臂 下臂 胳膊下半截 手臂下半截 手肘到手腕 肘到腕 肘以下 手腕上面 腕到肘 臂内 臂外 肘臂 臂痛 臂
+上臂 大臂 胳膊上半截 肩到肘 臑
+手臂 胳膊 膀子 肘臂 臂膊 臂痛
+肘部 胳膊肘 胳膊弯 肘关节 手肘 肘窝 肘
+手腕 腕关节 手脖子 手腕子 腕部 腕
+手掌 手心 掌心 掌中
+手指 指头 大拇指 手指头 指尖
+肩部 肩膀 肩头 肩关节 肩胛 肩背 肩痛 肩
+颈部 脖子 后颈 颈椎 颈项 项强 项痛 落枕
+背部 后背 肩背 背痛 背疼 脊背
+腰部 腰酸 后腰 腰眼 腰椎 腰疼 腰痛 腰
+腹部 肚子 肚脐 肚 腹中 少腹 小腹 腹
+胸部 胸口 胸前 胸中 胸膈 胸脯
+肋部 肋骨 两肋 胁肋 胁痛
+头部 脑袋 头顶 后脑勺 额头 前额 头痛 头疼
+面部 脸上 脸颊 面颊 下巴
+眼睛 眼睛干 眼干 眼花 目涩 目痛
+鼻子 鼻孔 鼻塞 鼻窍
+耳部 耳朵 耳鸣 耳痛
+髋部 胯骨 髋关节 胯部
+臀部 屁股 臀
+膝部 膝盖 膝关节 膝窝 膝痛 膝
+小腿 腿肚子 小腿肚 腿肚 胫 腓
+大腿 大腿根 股内 股外
+脚踝 脚脖子 脚腕子 脚腕 踝关节 踝骨 踝
+足底 脚底板 脚心 脚底 足心
+足背 脚面 脚背
+足部 脚丫 脚后跟 足跟
+脚趾 脚指头 脚趾头 足趾
+内侧 里侧 内面 掌侧 内边 内缘 内廉 臂内
+外侧 外面 外边 外缘 外廉 臂外
+疼痛 疼 疼得 疼的 隐痛 隐隐作痛 痛
+筋疼 筋痛 筋扯着疼 筋拉着疼 筋脉 筋急 筋挛 经筋 筋
+酸痛 酸疼 酸胀 发酸 酸软 痠痛
+刺痛 针扎 针刺一样 扎着疼
+牵拉痛 扯着疼 拉扯 拉着疼
+麻木 发麻 麻了 麻痹 木木的 不仁
+灼热感 火辣辣 烧灼 灼痛
+抽筋 抽搐 转筋 筋挛
+活动受限 抬不起来 抬起来 举不起来 举不动 动不了 不能举 不可举 不得举 不利 屈伸
+红肿 肿了 肿胀 肿痛
+失眠 总醒 老醒 睡不稳 睡不熟 难入睡 容易醒 睡不好 睡不着 睡不着觉 不能入睡 睡不踏实 总是醒 醒来 早醒 入睡困难 睡眠 不寐 不能眠 不得眠 不得卧 不得睡 目不瞑 不眠
+夜间 夜晚 半夜 晚上 夜里 凌晨 夜半
+多梦 善梦 喜梦 发梦 做梦 老做梦 梦多
+手足冷 手脚冰凉 手脚发凉 手脚凉 手脚冷 手足冰冷 四肢发凉 四肢冰凉 手足寒 四肢厥冷 手足厥冷 手足不温
+发热 发烧 身上发烫 发烫 身热 潮热 烦热
+畏寒 怕冷 怕风 恶寒 恶风
+盗汗 夜里出汗 晚上出汗 半夜出汗 睡着出汗 夜间出汗 睡觉出汗 睡着了出汗 寝汗
+自汗 动不动出汗 白天出汗 汗出
+口干 口渴 嘴巴干 嘴干 口燥 咽干 消渴
+口苦 嘴巴苦 嘴苦
+胃痛 胃疼 胃脘痛 心下痛 胃脘疼
+腹痛 肚子痛 肚子疼 肚疼 肚痛 小腹痛
+腹胀 肚子胀 胃胀 肚胀 胃发胀 胀气 肚子鼓 腹满 痞满 心下痞 胀满
+饭后 吃完饭 吃了饭 吃完东西 吃饭后 食后 食已
+嗳气 打饱嗝 打嗝 饱嗝 噫气 噫 呃逆 哕
+呃逆 打呃 哕
+反酸 泛酸 吐酸 酸水 胃酸倒流 吞酸
+恶心 反胃 想吐 欲吐
+呕吐 吐了 呕逆 干呕
+腹泻 拉肚子 拉稀 便溏 泄泻 下利
+便秘 拉不出来 排便困难 大便干 大便难 不大便
+食欲不振 没胃口 不想吃饭 吃不下 不欲食 纳差
+头晕 头昏 天旋地转 眩晕 目眩
+心悸 心慌 心跳快 心动悸 惊悸
+心烦 烦躁 心里烦 烦闷
+乏力 没劲 没力气 没精神 疲劳 倦怠 无力
+咽喉 嗓子 喉咙 咽痛 咽喉痛
+咳嗽 咳个不停 干咳 咳痰 咳逆
+流涕 流鼻涕 鼻涕 清涕
+水肿 浮肿 肿起来
+尿频 老想尿 起夜 小便数 小便频
+月经 经期 大姨妈 月事 月水
+痛经 月经疼 经痛 经行腹痛
+瘙痒 发痒 皮肤痒 痒
+皮疹 起疹子 疹子 风疹
+针灸 针炙 针久 鍼灸 扎针 针刺
+穴位 穴道 腧穴 俞穴 经穴
+方剂 汤药 方子 药方 经方 汤剂 处方 喝什么汤 吃什么药
+中药 药材 草药 本草 中草药
+医案 病例 案例 个案 诊疗日记 跟诊
+课程 视频 哪节课 哪一讲 哪一节 讲过 第几集 字幕 录像
+黄芪 黄耆
+足三里 足三理 足三裏
+伤寒论 伤寒伦 伤寒轮
+金匮要略 金贵要略 金柜要略
+黄帝内经 皇帝内经 黄帝内径
+神农本草经 神农本草
+紫微斗数 紫薇斗数
+易经 周易
+乾为天 乾卦
+坤为地 坤卦`.split('\n').map(split);
+
+const han='丟丢並并亂乱亙亘亞亚佇伫佈布佔占併并來来侖仑侶侣侷局俁俣係系俔伣俠侠俬私俱具倀伥倆俩倈俫倉仓個个們们倖幸倣仿倫伦偉伟側侧偵侦偽伪傑杰傖伧傘伞備备傢家傭佣傯偬傳传傴伛債债傷伤傾倾僂偻僅仅僇戮僉佥僑侨僕仆僞伪僤𫢸僥侥僨偾僱雇價价儀仪儂侬億亿儈侩儉俭儐傧儔俦儕侪儘尽償偿優优儲储儷俪儸㑩儺傩儻傥儼俨兇凶兌兑兒儿兗兖內内兩两冊册冪幂凈净凍冻凜凛凱凯別别刪删剄刭則则剋克剎刹剗刬剛刚剝剥剮剐剴剀創创剷铲劃划劇剧劉刘劊刽劌刿劍剑劏㓥劑剂劚㔉勁劲動动勗勖務务勛勋勝胜勞劳勢势勣𪟝勩勚勱劢勳勋勵励勸劝勻匀匭匦匯汇匱匮區区協协卹恤卻却厙厍厠厕厭厌厲厉厴厣參参叄叁叢丛吒咤吢吣吳吴吶呐呂吕咷啕咼呙員员唄呗唚吣唸念問问啓启啞哑啟启啢唡喎㖞喚唤喨亮喪丧喫吃喬乔單单喲哟嗆呛嗇啬嗊唝嗎吗嗚呜嗩唢嗶哔嘆叹嘍喽嘔呕嘖啧嘗尝嘜唛嘩哗嘮唠嘯啸嘰叽嘵哓嘸呒嘽啴噁𫫇噓嘘噚㖊噝咝噠哒噥哝噦哕噯嗳噲哙噴喷噸吨噹当嚀咛嚇吓嚌哜嚐尝嚕噜嚙啮嚥咽嚦呖嚨咙嚮向嚲亸嚳喾嚴严嚶嘤囀啭囁嗫囂嚣囅冁囈呓囉啰囍禧囑嘱囓啮囪囱圇囵國国圍围園园圓圆圖图團团垵埯埡垭埨𫭢埰采執执堅坚堊垩堖垴堝埚堯尧報报場场塊块塋茔塏垲塒埘塗涂塚冢塢坞塤埙塵尘塸𫭟塹堑塿𪣻墊垫墜坠墠𫮃墮堕墳坟墶垯墻墙墾垦壇坛壋垱壎埙壓压壘垒壙圹壚垆壜坛壞坏壟垄壠垅壢坜壩坝壪塆壯壮壺壶壼壸壽寿夠够夢梦夥伙夾夹奐奂奧奥奩奁奪夺奬奖奮奋奼姹妝妆姊姐姍姗姦奸姪侄娙𫰛娛娱婁娄婦妇婭娅媧娲媯妫媼媪媽妈嫋袅嫗妪嫵妩嫻娴嫿婳嬀妫嬃媭嬈娆嬋婵嬌娇嬙嫱嬝袅嬡嫒嬤嬷嬪嫔嬰婴嬸婶孃娘孌娈孫孙學学孿孪宮宫寢寝實实寧宁審审寫写寬宽寵宠寶宝尅克將将專专尋寻對对導导尷尴屆届屍尸屓屃屜屉屢屡層层屨屦屬属岡冈峴岘島岛峽峡崍崃崑昆崗岗崙仑崢峥崬岽嵐岚嵽𫶇嶁嵝嶄崭嶇岖嶔嵚嶗崂嶠峤嶢峣嶧峄嶨峃嶮崄嶴岙嶸嵘嶺岭嶼屿巋岿巒峦巔巅巖岩巘𪩘巰巯帥帅師师帳帐帶带幀帧幃帏幗帼幘帻幟帜幣币幫帮幬帱幹干幾几庫库廁厕廂厢廄厩廈厦廎庼廚厨廝厮廞𫷷廟庙廠厂廡庑廢废廣广廩廪廬庐廳厅廻回弒弑弔吊弳弪張张強强彄𫸩彆别彈弹彌弥彎弯彙汇彞彝彠彟彥彦彿佛後后徑径從从徠徕復复徬彷徵征徹彻恆恒恥耻悅悦悞悮悳德悵怅悶闷悽凄惡恶惱恼惲恽惻恻愛爱愜惬愨悫愴怆愷恺愾忾慄栗慇殷態态慍愠慘惨慚惭慟恸慣惯慤悫慪怄慫怂慮虑慳悭慶庆慼戚慾欲憂忧憊惫憐怜憑凭憒愦憖慭憚惮憤愤憫悯憮怃憲宪憶忆懃勤懇恳應应懌怿懍懔懞蒙懟怼懣懑懨恹懮忧懲惩懶懒懷怀懸悬懺忏懼惧懾慑戀恋戇戆戔戋戧戗戩戬戰战戱戯戲戏戶户拋抛挩捝挾挟捨舍捫扪捲卷掃扫掄抡掗挜掙挣掛挂採采揀拣揚扬換换揮挥搆构損损搖摇搗捣搥捶搧扇搨拓搵揾搶抢搾榨摀捂摑掴摜掼摟搂摯挚摳抠摶抟摺折摻掺撈捞撏挦撐撑撓挠撚捻撝㧑撟挢撢掸撣掸撥拨撫抚撲扑撳揿撻挞撾挝撿捡擁拥擄掳擇择擊击擋挡擓㧟擔担據据擠挤擣捣擬拟擯摈擰拧擱搁擲掷擴扩擷撷擺摆擻擞擼撸擾扰攄摅攆撵攏拢攔拦攖撄攙搀攛撺攜携攝摄攢攒攣挛攤摊攪搅攬揽敗败敘叙敵敌數数斂敛斃毙斆敩斕斓斬斩斷断於于昇升時时晉晋晛𬀪晝昼暈晕暉晖暐𬀩暘旸暢畅暫暂暱昵曄晔曆历曇昙曉晓曏向曖暧曠旷曨昽曬晒書书會会朧胧東东枒丫柵栅桿杆梔栀梘枧梜𬂩條条梟枭梲棁棄弃棖枨棗枣棟栋棡㭎棧栈棲栖棶梾椏桠楊杨楓枫楨桢業业極极榖谷榪杩榮荣榲榅榿桤構构槍枪槓杠槖橐槤梿槧椠槨椁槳桨樁桩樂乐樅枞樑梁樓楼標标樞枢樣样樸朴樹树樺桦橈桡橋桥機机橢椭橫横檁檩檉柽檔档檜桧檝楫檟槚檢检檣樯檮梼檯台檳槟檸柠檻槛櫃柜櫍𬃊櫓橹櫚榈櫛栉櫝椟櫞橼櫟栎櫥橱櫧槠櫨栌櫪枥櫫橥櫬榇櫱蘖櫳栊櫸榉櫺棂櫻樱欄栏權权欏椤欒栾欓𣗋欖榄欞棂欵款欽钦歎叹歐欧歛敛歟欤歡欢歲岁歷历歸归歿殁殘残殞殒殤殇殨㱮殫殚殮殓殯殡殰㱩殲歼殺杀殼壳毀毁毆殴毬球毿毵氂牦氈毡氌氇氣气氫氢氬氩氳氲氹凼氾泛汎泛汙污決决沍冱沒没沖冲況况洩泄洶汹浹浃浿𬇙涇泾涼凉淒凄淚泪淥渌淨净淪沦淵渊淶涞淺浅渙涣減减渢沨渦涡測测渾浑湊凑湋𣲗湞浈湧涌湯汤溈沩準准溝沟溫温溮浉溳涢溼湿滄沧滅灭滌涤滎荥滬沪滯滞滲渗滷卤滸浒滻浐滾滚滿满漁渔漊溇漍𬇹漚沤漢汉漣涟漬渍漲涨漵溆漸渐漿浆潁颍潑泼潔洁潕𣲘潙沩潛潜潤润潯浔潰溃潷滗潿涠澀涩澆浇澇涝澐沄澗涧澠渑澤泽澦滪澩泶澫𬇕澮浍澱淀濁浊濃浓濆𣸣濕湿濘泞濚溁濜浕濟济濤涛濫滥濬浚濰潍濱滨濺溅濼泺濾滤瀂澛瀅滢瀆渎瀇㲿瀉泻瀋沈瀏浏瀕濒瀘泸瀝沥瀟潇瀠潆瀦潴瀧泷瀨濑瀰弥瀲潋瀾澜灃沣灄滠灑洒灕漓灘滩灝灏灠漤灣湾灤滦灧滟災灾為为烏乌烴烃無无煉炼煒炜煙烟煢茕煥焕煩烦煬炀煱㶽熅煴熒荧熗炝熰𬉼熱热熲颎熾炽燀𬊤燁烨燄焰燈灯燉炖燐磷燒烧燖𬊈燙烫燜焖營营燦灿燬毁燭烛燴烩燶㶶燻熏燼烬燾焘燿耀爍烁爐炉爛烂爭争爲为爺爷爾尔牀床牆墙牋笺牘牍牽牵犖荦犢犊犧牺狀状狹狭狽狈猙狰猶犹猻狲獁犸獃呆獄狱獅狮獎奖獨独獪狯獫猃獮狝獰狞獱㺍獲获獵猎獷犷獸兽獺獭獻献獼猕玀猡現现琺珐琿珲瑋玮瑒玚瑣琐瑤瑶瑩莹瑪玛瑯琅瑲玱璉琏璊𫞩璕𬍤璗𬍡璡琎璣玑璦瑷璫珰環环璵玙璽玺瓅𬍛瓊琼瓏珑瓔璎瓚瓒瓛𤩽甌瓯甕瓮產产産产畝亩畢毕畫画異异當当疇畴疊叠痀佝痙痉痠酸痾疴瘂痖瘋疯瘍疡瘓痪瘞瘗瘡疮瘧疟瘮瘆瘲疭瘺瘘瘻瘘療疗癆痨癇痫癉瘅癒愈癘疠癟瘪癡痴癢痒癤疖癥症癧疬癩癞癬癣癭瘿癮瘾癰痈癱瘫癲癫發发皁皂皚皑皰疱皸皲皺皱盃杯盜盗盞盏盡尽監监盤盘盧卢盪荡眞真眥眦眾众睍𪾢睏困睜睁睞睐睪睾瞇眯瞘眍瞜䁖瞞瞒瞭了瞶瞆瞼睑矓眬矚瞩矯矫砲炮硏研硜硁硤硖硨砗硯砚碩硕碭砀碸砜確确碼码磑硙磚砖磣碜磧碛磯矶磽硗磾䃅礄硚礆硷礎础礐𬒈礙碍礡礴礦矿礪砺礫砾礬矾礮炮礱砻祕秘祿禄禍祸禎祯禕祎禡祃禦御禪禅禮礼禰祢禱祷禿秃秈籼稅税稈秆稏䅉稜棱稟禀種种稱称穀谷穇䅟穌稣積积穎颖穠秾穡穑穢秽穩稳穫获穭稆窩窝窪洼窮穷窯窑窵窎窶窭窺窥竄窜竅窍竇窦竈灶竊窃竪竖競竞筆笔筍笋筧笕筴䇲箇个箋笺箎篪箏筝箝钳節节範范築筑篋箧篔筼篢𬕂篤笃篩筛篳筚簀箦簆筘簍篓簞箪簡简簣篑簫箫簷檐簹筜簽签簾帘籃篮籌筹籐藤籙箓籛篯籜箨籟籁籠笼籤签籩笾籪簖籬篱籮箩籲吁粧妆粵粤糝糁糞粪糧粮糰团糲粝糴籴糶粜糹纟糾纠紀纪紂纣紃𬘓約约紅红紆纡紇纥紈纨紉纫紋纹納纳紐纽紓纾純纯紕纰紖纼紗纱紘纮紙纸級级紛纷紜纭紝纴紞𬘘紡纺紬䌷紮扎細细紱绂紲绁紳绅紵纻紹绍紺绀紼绋紿绐絀绌終终絃弦組组絅䌹絆绊絎绗結结絕绝絛绦絝绔絞绞絡络絢绚給给絨绒絪𬘡絰绖統统絲丝絳绛絶绝絹绢絺𫄨綁绑綃绡綄𬘫綆绠綈绨綉绣綌绤綎𬘩綏绥綐䌼綑捆經经綖𫄧綜综綝𬘭綞缍綠绿綡𫟅綢绸綣绻綧𬘯綪𬘬綫线綬绶維维綯绹綰绾綱纲網网綳绷綴缀綵彩綸纶綹绺綺绮綻绽綽绰綾绫綿绵緄绲緇缁緊紧緋绯緑绿緒绪緓绬緔绱緗缃緘缄緙缂線线緝缉緞缎締缔緡缗緣缘緦缌編编緩缓緬缅緯纬緱缑緲缈練练緶缏緹缇緻致縈萦縉缙縊缢縋缒縐绉縑缣縕缊縗缞縛缚縝缜縞缟縟缛縣县縧绦縫缝縭缡縮缩縯𬙂縱纵縲缧縳䌸縴纤縵缦縶絷縷缕縹缥總总績绩繃绷繅缫繆缪繒缯織织繕缮繚缭繞绕繡绣繢缋繩绳繪绘繫系繭茧繮缰繯缳繰缲繳缴繶𫄷繸䍁繹绎繻𦈡繼继繽缤繾缱繿䍀纁𫄸纆𬙊纈缬纊纩續续纍累纏缠纓缨纔才纕𬙋纖纤纘缵纜缆缽钵罃䓨罈坛罌罂罎坛罣挂罰罚罵骂罷罢羅罗羆罴羈羁羋芈羣群羥羟羨羡義义羶膻習习翫玩翬翚翹翘翺翱翽翙耬耧耮耢聖圣聞闻聯联聰聪聲声聳耸聵聩聶聂職职聹聍聽听聾聋肅肃脅胁脈脉脛胫脣唇脫脱脹胀腎肾腖胨腡脶腦脑腫肿腳脚腸肠膃腽膕腘膚肤膞䏝膠胶膢𦝼膩腻膽胆膾脍膿脓臉脸臍脐臏膑臘腊臚胪臟脏臠脔臢臜臥卧臨临臺台與与興兴舉举舊旧舖铺艙舱艤舣艦舰艫舻艱艰艷艳芻刍苎苧苧苎茲兹荊荆荳豆莊庄莖茎莢荚莧苋菓果華华菸烟萇苌萊莱萬万萵莴葉叶葒荭著着葤荮葦苇葯药葷荤蒍𫇭蒐搜蒓莼蒔莳蒞莅蒼苍蓀荪蓆席蓋盖蓮莲蓯苁蓽荜蔄𬜬蔔卜蔞蒌蔣蒋蔥葱蔦茑蔭荫蔴麻蔿𫇭蕁荨蕆蒇蕎荞蕒荬蕓芸蕕莸蕘荛蕢蒉蕩荡蕪芜蕭萧蕷蓣薀蕰薈荟薊蓟薌芗薑姜薔蔷薘荙薟莶薦荐薩萨薳䓕薴苧薺荠藉借藍蓝藎荩藝艺藥药藪薮藭䓖藴蕴藶苈藷薯藹蔼藺蔺蘀萚蘄蕲蘆芦蘇苏蘊蕴蘋苹蘚藓蘞蔹蘢茏蘭兰蘺蓠蘿萝虆蔂虉𬟁處处虛虚虜虏號号虧亏虯虬蛺蛱蛻蜕蜆蚬蝀𬟽蝕蚀蝟猬蝦虾蝨虱蝸蜗螄蛳螞蚂螢萤螮䗖螻蝼螿螀蟄蛰蟈蝈蟎螨蟣虮蟬蝉蟯蛲蟲虫蟶蛏蟻蚁蠅蝇蠆虿蠍蝎蠐蛴蠑蝾蠔蚝蠟蜡蠣蛎蠧蠹蠨蟏蠱蛊蠶蚕蠻蛮衆众衊蔑術术衚胡衛卫衝冲袞衮袴绔裊袅裏里補补裝装裡里製制複复褌裈褘袆褲裤褳裢褸褛褻亵襀𫌀襇裥襏袯襖袄襝裣襠裆襤褴襪袜襬䙓襯衬襲袭襴襕覈核見见覎觃規规覓觅視视覘觇覡觋覥觍覦觎親亲覬觊覯觏覲觐覷觑覺觉覽览覿觌觀观觴觞觶觯觸触訁讠訂订訃讣計计訊讯訌讧討讨訏𬣙訐讦訒讱訓训訕讪訖讫託托記记訛讹訝讶訟讼訢䜣訣诀訥讷訩讻訪访設设許许訴诉訶诃診诊註注証证詁诂詆诋詎讵詐诈詒诒詔诏評评詖诐詗诇詘诎詛诅詝𬣞詞词詠咏詡诩詢询詣诣試试詩诗詪𬣳詫诧詬诟詭诡詮诠詰诘話话該该詳详詵诜詷𫍣詼诙詿诖誄诔誅诛誆诓誇夸誌志認认誑诳誒诶誕诞誘诱誚诮語语誠诚誡诫誣诬誤误誥诰誦诵誨诲說说説说誰谁課课誶谇誹诽誼谊誾訚調调諂谄諄谆談谈諉诿請请諍诤諏诹諑诼諒谅諓𬣡論论諗谂諛谀諜谍諝谞諞谝諟𬤊諡谥諢诨諤谔諦谛諧谐諫谏諭谕諮谘諱讳諲𬤇諳谙諴𫍯諶谌諷讽諸诸諺谚諼谖諾诺謀谋謁谒謂谓謄誊謅诌謊谎謎谜謏𫍲謐谧謔谑謖谡謗谤謙谦謚谥講讲謝谢謠谣謡谣謨谟謫谪謬谬謭谫謳讴謹谨謾谩譁哗譅䜧證证譎谲譏讥譓𬤝譖谮識识譙谯譚谭譜谱譞𫍽譟噪譫谵譯译議议譴谴護护譸诪譽誉譾谫讀读變变讋詟讌䜩讎雠讒谗讓让讕谰讖谶讚赞讜谠讞谳豈岂豎竖豐丰豔艳豬猪豶豮貍狸貓猫貙䝙貝贝貞贞貟贠負负財财貢贡貧贫貨货販贩貪贪貫贯責责貯贮貰贳貲赀貳贰貴贵貶贬買买貸贷貺贶費费貼贴貽贻貿贸賀贺賁贲賂赂賃赁賄贿賅赅資资賈贾賊贼賑赈賒赊賓宾賕赇賙赒賚赉賜赐賞赏賠赔賡赓賢贤賣卖賤贱賦赋賧赕質质賫赍賬账賭赌賰䞐賴赖賵赗賸剩賺赚賻赙購购賽赛賾赜贄贽贅赘贇赟贈赠贊赞贋赝贍赡贏赢贐赆贓赃贔赑贖赎贗赝贛赣贜赃赬赪趕赶趙赵趨趋趲趱跡迹跤交跼局踐践踡蜷踰逾踴踊蹌跄蹕跸蹟迹蹣蹒蹤踪蹧糟蹺跷躂跶躉趸躊踌躋跻躍跃躑踯躒跞躓踬躕蹰躚跹躡蹑躥蹿躦躜躪躏軀躯車车軋轧軌轨軍军軏𫐄軑轪軒轩軔轫軛轭軝𬨂軟软軤轷軫轸軲轱軸轴軹轵軺轺軻轲軼轶軾轼較较輄𨐈輅辂輇辁輈辀載载輊轾輋𪨶輒辄輓挽輔辅輕轻輗𫐐輛辆輜辎輝辉輞辋輟辍輥辊輦辇輩辈輪轮輬辌輮𫐓輯辑輳辏輶𬨎輸输輻辐輾辗輿舆轀辒轂毂轄辖轅辕轆辘轉转轍辙轎轿轔辚轝舆轟轰轡辔轢轹轤轳辦办辭辞辮辫辯辩農农迴回逕迳這这連连週周進进遊游運运過过達达違违遙遥遜逊遞递遠远適适遯遁遲迟遷迁選选遺遗遼辽邁迈還还邇迩邊边邏逻邐逦郟郏郵邮鄆郓鄉乡鄒邹鄔邬鄖郧鄧邓鄩𬩽鄭郑鄰邻鄲郸鄳𫑡鄴邺鄶郐鄺邝酇酂酈郦醃腌醖酝醜丑醞酝醫医醬酱醱酦醲𬪩醼宴釀酿釁衅釃酾釅酽釋释釐厘釒钅釓钆釔钇釕钌釗钊釘钉釙钋針针釣钓釤钐釦扣釧钏釩钒釴𬬩釵钗釷钍釹钕釺钎釿𬬱鈀钯鈁钫鈃钘鈄钭鈇𫓧鈈钚鈉钠鈍钝鈎钩鈐钤鈑钣鈒钑鈔钞鈕钮鈞钧鈣钙鈥钬鈦钛鈧钪鈮铌鈰铈鈳钶鈴铃鈷钴鈸钹鈹铍鈺钰鈽钸鈾铀鈿钿鉀钾鉅钜鉈铊鉉铉鉊𬬿鉋铇鉍铋鉑铂鉕钷鉗钳鉚铆鉛铅鉝𫟷鉞钺鉢钵鉤钩鉥𬬸鉦钲鉧𬭁鉨鿭鉬钼鉭钽鉮𬬹鉶铏鉷𫟹鉸铰鉺铒鉻铬鉿铪銀银銃铳銅铜銈𫓯銍铚銑铣銓铨銖铢銘铭銚铫銛铦銜衔銠铑銣铷銥铱銦铟銨铵銩铥銪铕銫铯銬铐銱铞銲焊銳锐銶𨱇銷销銹锈銻锑銼锉鋁铝鋃锒鋅锌鋇钡鋌铤鋏铗鋐𬭎鋒锋鋗𫓶鋙铻鋝锊鋟锓鋣铘鋤锄鋥锃鋦锔鋨锇鋩铓鋪铺鋭锐鋮铖鋯锆鋰锂鋱铽鋶锍鋸锯鋹𬬮鋼钢錀𬬭錁锞錄录錆锖錇锫錈锩錏铔錐锥錒锕錕锟錘锤錙锱錚铮錛锛錞𬭚錟锬錠锭錡锜錢钱錤𫓹錦锦錨锚錩锠錫锡錮锢錯错録录錳锰錶表錸铼鍀锝鍁锨鍃锪鍆钔鍇锴鍈锳鍊炼鍋锅鍍镀鍔锷鍘铡鍚钖鍛锻鍠锽鍤锸鍥锲鍩锘鍬锹鍭𬭤鍰锾鍵键鍶锶鍺锗鍾钟鎂镁鎄锿鎇镅鎊镑鎓𬭩鎔镕鎖锁鎗枪鎘镉鎚锤鎛镈鎝𨱏鎡镃鎢钨鎣蓥鎦镏鎧铠鎩铩鎪锼鎬镐鎮镇鎰镒鎲镋鎳镍鎵镓鎶鿔鎸镌鎿镎鏃镞鏇镟鏈链鏌镆鏍镙鏏𬭬鏐镠鏑镝鏗铿鏘锵鏜镗鏝镘鏞镛鏟铲鏡镜鏢镖鏤镂鏨錾鏰镚鏵铧鏷镤鏹镪鏺䥽鏻𬭸鏽锈鐃铙鐄𨱑鐇𫔍鐋铴鐍𫔎鐏𨱔鐐镣鐒铹鐓镦鐔镡鐘钟鐙镫鐝镢鐠镨鐦锎鐧锏鐨镄鐩𬭼鐫镌鐮镰鐯䦃鐲镯鐳镭鐵铁鐶镮鐸铎鐺铛鐽𫟼鐿镱鑄铸鑈鿭鑊镬鑌镔鑑鉴鑒鉴鑔镲鑕锧鑞镴鑠铄鑣镳鑥镥鑪𬬻鑭镧鑰钥鑱镵鑲镶鑷镊鑹镩鑼锣鑽钻鑾銮鑿凿钁䦆長长門门閂闩閃闪閆闫閈闬閉闭開开閌闶閎闳閏闰閑闲閒闲間间閔闵閘闸閡阂関关閣阁閥阀閧哄閨闺閩闽閫阃閬阆閭闾閱阅閲阅閶阊閹阉閻阎閼阏閽阍閾阈閿阌闃阒闆板闇暗闈闱闉𬮱闊阔闋阕闌阑闍阇闐阗闑𫔶闒阘闓闿闔阖闕阙闖闯闘斗關关闞阚闠阓闡阐闢辟闤阛闥闼阨厄阪坂陘陉陝陕陞升陣阵陰阴陳陈陸陆陽阳隄堤隉陧隊队階阶隑𬮿隕陨際际隤𬯎隨随險险隮𬯀隱隐隴陇隸隶隻只雋隽雖虽雙双雛雏雜杂雞鸡離离難难雲云電电霑沾霢霡霧雾霽霁靂雳靄霭靆叇靈灵靉叆靚靓靜静靦腼靨靥靷纼鞀鼗鞏巩鞝绱鞽鞒韁缰韃鞑韉鞯韋韦韌韧韍韨韓韩韙韪韜韬韞韫韡𮧵韮韭韻韵響响頁页頂顶頃顷項项順顺頇顸須须頊顼頌颂頍𫠆頎颀頏颃預预頑顽頒颁頓顿頔𬱖頗颇領领頜颌頠𬱟頡颉頤颐頦颏頫𫖯頭头頮颒頰颊頲颋頴颕頵𫖳頷颔頸颈頹颓頻频頽颓顆颗題题額额顎颚顏颜顒颙顓颛顔颜顗𫖮願愿顙颡顛颠類类顢颟顥颢顧顾顫颤顬颥顯显顰颦顱颅顳颞顴颧風风颭飐颮飑颯飒颱台颳刮颶飓颸飔颺飏颻飖颼飕飀飗飄飘飆飙飈飚飛飞飠饣飢饥飣饤飥饦飩饨飪饪飫饫飭饬飯饭飲饮飴饴飼饲飽饱飾饰飿饳餃饺餄饸餅饼餉饷養养餌饵餎饹餏饻餑饽餒馁餓饿餕馂餖饾餗𫗧餘余餚肴餛馄餜馃餞饯餡馅館馆餬糊餱糇餳饧餵喂餶馉餷馇餺馎餼饩餽馈餾馏餿馊饁馌饃馍饅馒饈馐饉馑饊馓饋馈饌馔饑饥饒饶饗飨饘𫗴饜餍饞馋饢馕馬马馭驭馮冯馱驮馳驰馴驯馹驲馼𫘜駁驳駃𫘝駉𬳶駐驻駑驽駒驹駓𬳵駔驵駕驾駘骀駙驸駛驶駝驼駟驷駡骂駢骈駪𬳽駭骇駰骃駱骆駸骎駼𬳿駿骏騁骋騂骍騄𫘧騅骓騊𫘦騌骔騍骒騎骑騏骐騑𬴂騖骛騙骗騞𬴃騠𫘨騤骙騧䯄騫骞騭骘騮骝騰腾騱𫘬騵𫘪騶驺騷骚騸骟騾骡驀蓦驁骜驂骖驃骠驄骢驅驱驊骅驌骕驍骁驎𬴊驏骣驕骄驗验驚惊驛驿驟骤驢驴驤骧驥骥驦骦驪骊驫骉骯肮髏髅髒脏體体髕髌髖髋髮发鬀剃鬆松鬍胡鬚须鬢鬓鬥斗鬧闹鬨哄鬩阋鬭斗鬮阄鬱郁鬹鬶魎魉魘魇魚鱼魛鱽魢鱾魨鲀魯鲁魴鲂魷鱿魺鲄鮀𬶍鮁鲅鮃鲆鮆𫚖鮈𬶋鮊鲌鮋鲉鮍鲏鮎鲇鮐鲐鮑鲍鮒鲋鮓鲊鮚鲒鮜鲘鮝鲞鮞鲕鮟𩽾鮠𬶏鮡𬶐鮣䲟鮦鲖鮪鲔鮫鲛鮭鲑鮮鲜鮳鲓鮶鲪鮸𩾃鮺鲝鯀鲧鯁鲠鯇鲩鯉鲤鯊鲨鯒鲬鯔鲻鯕鲯鯖鲭鯛鲷鯝鲴鯡鲱鯢鲵鯤鲲鯧鲳鯨鲸鯪鲮鯫鲰鯰鲶鯴鲺鯷鳀鯻𬶟鯽鲫鯿鳊鰁鳈鰂鲗鰃鳂鰆䲠鰈鲽鰉鳇鰊𬶠鰍鳅鰏鲾鰐鳄鰒鳆鰓鳃鰜鳒鰟鳑鰠鳋鰣鲥鰤𫚕鰥鳏鰧䲢鰨鳎鰩鳐鰭鳍鰮鳁鰱鲢鰲鳌鰳鳓鰵鳘鰶𬶭鰷鲦鰹鲣鰺鲹鰻鳗鰼鳛鰾鳔鱀𬶨鱂鳉鱅鳙鱇𩾌鱈鳕鱉鳖鱒鳟鱔鳝鱖鳜鱗鳞鱘鲟鱚𬶮鱝鲼鱟鲎鱠鲙鱣鳣鱤鳡鱧鳢鱨鲿鱭鲚鱯鳠鱲𫚭鱷鳄鱸鲈鱺鲡鳥鸟鳧凫鳩鸠鳬凫鳲鸤鳳凤鳴鸣鳶鸢鳾䴓鴆鸩鴇鸨鴉鸦鴒鸰鴕鸵鴛鸳鴝鸲鴞鸮鴟鸱鴣鸪鴦鸯鴨鸭鴯鸸鴰鸹鴴鸻鴷䴕鴻鸿鴿鸽鵁䴔鵂鸺鵃鸼鵏𬷕鵐鹀鵑鹃鵒鹆鵓鹁鵜鹈鵝鹅鵟𫛭鵠鹄鵡鹉鵪鹌鵬鹏鵮鹐鵯鹎鵲鹊鵷鹓鵾鹍鶄䴖鶇鸫鶉鹑鶊鹒鶓鹋鶖鹙鶘鹕鶚鹗鶠𬸘鶡鹖鶥鹛鶩鹜鶪䴗鶬鸧鶯莺鶱𬸣鶲鹟鶴鹤鶹鹠鶺鹡鶻鹘鶼鹣鷀鹚鷁鹢鷂鹞鷄鸡鷈䴘鷊鹝鷓鹧鷖鹥鷗鸥鷙鸷鷚鹨鷟𬸦鷥鸶鷦鹪鷫鹔鷭𬸪鷯鹩鷲鹫鷳鹇鷸鹬鷹鹰鷺鹭鷽鸴鷿䴙鸂㶉鸇鹯鸌鹱鸏鹲鸑𬸚鸕鸬鸘鹴鸚鹦鸛鹳鸝鹂鸞鸾鹵卤鹹咸鹺鹾鹼碱鹽盐麗丽麤粗麥麦麩麸麯曲麴麹麵面麼么麽么黃黄黌黉點点黨党黲黪黴霉黶黡黷黩黽黾黿鼋鼇鳌鼈鳖鼉鼍鼕冬鼴鼹齊齐齋斋齎赍齏齑齒齿齔龀齕龁齗龂齘𬹼齙龅齜龇齟龃齠龆齡龄齣出齦龈齧啮齩咬齪龊齬龉齮𬺈齯𫠜齲龋齶腭齷龌齼𬺓龍龙龎厐龐庞龑䶮龔龚龕龛龜龟',dict=new Map(han.match(/../gu).map(x=>[x[0],x[1]])),pin={"针":"zhen","灸":"jiu","篇":"pian","分":"fen","碟":"die","目":"mu","录":"lu","发":"fa","行":"xing","说":"shuo","明":"ming","黄":"huang","帝":"di","内":"nei","经":"jing","随":"sui","书":"shu","神":"shen","农":"nong","本":"ben","草":"cao","及":"ji","讲":"jiang","义":"yi","伤":"shang","寒":"han","论":"lun","课":"ke","程":"cheng","前":"qian","言":"yan","序":"xu","与":"yu","金":"jin","匮":"kui","开":"kai","人":"ren","纪":"ji","系":"xi","列":"lie","原":"yuan","站":"zhan","总":"zong","完":"wan","成":"cheng","倪":"ni","海":"hai","厦":"sha","自":"zi","述":"shu","天":"tian","年":"nian","地":"de","日":"ri","记":"ji","旧":"jiu","山":"shan","演":"yan","第":"di","二":"er","次":"ci","方":"fang","家":"jia","研":"yan","习":"xi","会":"hui","著":"zhu","作":"zuo","权":"quan","声":"sheng","安":"an","徽":"hui","合":"he","肥":"fei","亳":"bo","州":"zhou","药":"yao","市":"shi","四":"si","川":"chuan","都":"dou","荷":"he","花":"hua","池":"chi","河":"he","南":"nan","封":"feng","禹":"yu","陕":"shan","西":"xi","之":"zhi","旅":"lu","塞":"sai","外":"wai","雁":"yan","门":"men","关":"guan","湖":"hu","北":"bei","武":"wu","当":"dang","桂":"gui","林":"lin","阳":"yang","朔":"shuo","故":"gu","事":"shi","诊":"zhen","疗":"liao","大":"da","络":"luo","腧":"shu","穴":"xue","法":"fa","授":"shou","用":"yong","代":"dai","杨":"yang","继":"ji","洲":"zhou","编":"bian","甲":"jia","乙":"yi","参":"shen","考":"kao","皇":"huang","甫":"fu","谧":"mi","聚":"ju","英":"ying","高":"gao","基":"ji","础":"chu","禁":"jin","忌":"ji","览":"lan","任":"ren","督":"du","脉":"mai","肺":"fei","肠":"chang","胃":"wei","脾":"pi","心":"xin","小":"xiao","膀":"bang","胱":"guang","肾":"shen","三":"san","焦":"jiao","包":"bao","胆":"dan","肝":"gan","引":"yin","气":"qi","病":"bing","证":"zheng","解":"jie","灵":"ling","龟":"gui","八":"ba","子":"zi","午":"wu","流":"liu","注":"zhu","答":"da","疑":"yi","堂":"tang","临":"lin","床":"chuang","示":"shi","范":"fan","题":"ti","为":"wei","别":"bie","出":"chu","两":"liang","个":"ge","段":"duan","全":"quan","套":"tao","共":"gong","种":"zhong","古":"gu","籍":"ji","教":"jiao","材":"cai","和":"he","未":"wei","据":"ju","此":"ci","认":"ren","定":"ding","或":"huo","赠":"zeng","十":"shi","奇":"qi","位":"wei","鍼":"zhen","針":"zhen","素":"su","问":"wen","医":"yi","理":"li","册":"ce","于":"yu","上":"shang","真":"zhen","调":"diao","等":"deng","阴":"yin","离":"li","五":"wu","藏":"cang","生":"sheng","至":"zhi","要":"yao","精":"jing","微":"wei","平":"ping","象":"xiang","时":"shi","热":"re","举":"ju","痛":"tong","腹":"fu","中":"zhong","能":"neng","刺":"ci","骨":"gu","空":"kong","标":"biao","另":"ling","收":"shou","像":"xiang","在":"zai","这":"zhe","九":"jiu","仅":"jin","部":"bu","版":"ban","有":"you","周":"zhou","易":"yi","六":"liu","壬":"ren","片":"pian","单":"dan","按":"an","号":"hao","归":"gui","纳":"na","跨":"kua","续":"xu","以":"yi","准":"zhun","黃":"huang","內":"nei","經":"jing","問":"wen","性":"xing","物":"wu","图":"tu","谱":"pu","写":"xie","主":"zhu","各":"ge","清":"qing","待":"dai","核":"he","照":"zhao","集":"ji","将":"jiang","计":"ji","是":"shi","辑":"ji","后":"hou","期":"qi","字":"zi","幕":"mu","稿":"gao","应":"ying","区":"qu","農":"nong","藥":"yao","辨":"bian","删":"shan","改":"gai","从":"cong","太":"tai","厥":"jue","界":"jie","线":"xian","少":"shao","的":"de","霍":"huo","乱":"luan","容":"rong","转":"zhuan","入":"ru","由":"you","而":"er","来":"lai","不":"bu","同":"tong","逐":"zhu","末":"mo","尾":"wei","附":"fu","文":"wen","档":"dang","口":"kou","傷":"shang","論":"lun","證":"zheng","略":"lue","杂":"za","案":"an","例":"li","配":"pei","具":"ju","体":"ti","名":"ming","数":"shu","页":"ye","约":"yue","含":"han","筋":"jin","钟":"zhong","汉":"han","唐":"tang","练":"lian","详":"xiang","细":"xi","匱":"gui","櫃":"gui","卦":"gua","紫":"zi","斗":"dou","星":"xing","曜":"yao","传":"chuan","统":"tong","命":"ming","數":"shu","薇":"wei","宅":"zhai","风":"feng","水":"shui","陽":"yang","風":"feng","堪":"kan","舆":"yu","排":"pai","盘":"pan","辰":"chen","柱":"zhu","面":"mian","相":"xiang","术":"zhu","看":"kan","学":"xue","测":"ce","占":"zhan","断":"duan","測":"ce","间":"jian","道":"dao","专":"zhuan","资":"zi","料":"liao","软":"ruan","件":"jian","光":"guang","制":"zhi","早":"zao","载":"zai","带":"dai","张":"zhang","拆":"chai","检":"jian","索":"suo","影":"ying","重":"zhong","复":"fu","間":"jian","察":"cha","见":"jian","闻":"wen","所":"suo","整":"zheng","条":"tiao","均":"jun","可":"ke","打":"da","现":"xian","撰":"zhuan","划":"hua","七":"qi","组":"zu","尚":"shang","实":"shi","紀":"ji","誌":"zhi","志":"zhi","記":"ji","曾":"ceng","予":"yu","购":"gou","买":"mai","者":"zhe","式":"shi","功":"gong","独":"du","立":"li","一":"yi","其":"qi","他":"ta","署":"shu","选":"xuan","网":"wang","取":"qu","跟":"gen","笔":"bi","供":"gong","献":"xian","究":"jiu","依":"yi","醫":"yi","診":"zhen","療":"liao","公":"gong","活":"huo","动":"dong","预":"yu","告":"gao","受":"shou","斯":"si","坦":"tan","福":"fu","邀":"yao","请":"qing","台":"tai","湾":"wan","讨":"tao","只":"zhi","布":"bu","场":"chang","存":"cun","长":"zhang","史":"shi","丹":"dan","佛":"fu","講":"jiang","座":"zuo","討":"tao","會":"hui","宁":"ning","师":"shi","徒":"tu","训":"xun","简":"jian","介":"jie","球":"qiu","推":"tui","广":"guang","扶":"fu","坛":"tan","称":"cheng","下":"xia","比":"bi","对":"dui","届":"jie","仲":"zhong","景":"jing","步":"bu","联":"lian","视":"shi","频":"pin","句":"ju","判":"pan","点":"dian","妙":"miao","剪":"jian","情":"qing","况":"kuang","国":"guo","访":"fang","谈":"tan","梁":"liang","冬":"dong","话":"hua","章":"zhang","顺":"shun","差":"cha","异":"yi","得":"de","员":"yuan","梯":"ti","结":"jie","束":"shu","月":"yue","札":"zha","保":"bao","留":"liu","阅":"yue","读":"du","信":"xin","感":"gan","甄":"zhen","再":"zai","育":"yu","果":"guo","熟":"shu","承":"cheng","江":"jiang","油":"you","深":"shen","圳":"zhen","沈":"shen","便":"bian","手":"shou","置":"zhi","民":"min","俗":"su","化":"hua","症":"zheng","速":"su","查":"cha","验":"yan","透":"tou","通":"tong","眞":"zhen","兰":"lan","秘":"mi","典":"dian","节":"jie","宜":"yi","移":"yi","变":"bian","汤":"tang","液":"ye","醪":"lao","醴":"li","玉":"yu","终":"zhong","机":"ji","候":"hou","脏":"zang","宣":"xuan","血":"xue","形":"xing","宝":"bao","角":"jiao","正":"zheng","邪":"xie","评":"ping","虚":"xu","逆":"ni","疟":"nue","欬":"kai","腰":"yao","痹":"bi","痿":"wei","态":"tai","齐":"qi","皮":"pi","府":"fu","缪":"mou","着":"zhe","疏":"shu","过":"guo","征":"zheng","失":"shi","类":"lei","盛":"sheng","衰":"shuai","什":"shen","么":"me","补":"bu","充":"chong","必":"bi","青":"qing","盐":"yan","诃":"he","黎":"li","勒":"lei","红":"hong","蜘":"zhi","蛛":"zhu","赤":"chi","豆":"dou","艾":"ai","叶":"ye","苏":"su","饴":"yi","糖":"tang","柏":"bai","侧":"ce","豉":"chi","鸡":"ji","矢":"shi","白":"bai","蒴":"shuo","翟":"di","没":"mei","乳":"ru","香":"xiang","芷":"zhi","粳":"jing","米":"mi","甘":"gan","李":"li","根":"gen","猪":"zhu","肤":"fu","郁":"yu","木":"mu","新":"xin","绛":"jiang","薤":"xie","曲":"qu","麦":"mai","灶":"zao","土":"tu","砂":"sha","云":"yun","母":"mu","泉":"quan","石":"shi","涅":"nie","消":"xiao","朴":"pu","滑":"hua","又":"you","矾":"fan","余":"yu","粮":"liang","黑":"hei","脂":"zhi","扁":"bian","昌":"chang","蒲":"pu","鞠":"ju","华":"hua","干":"gan","菟":"tu","丝":"si","牛":"niu","膝":"xi","蔚":"wei","女":"nu","萎":"wei","防":"fang","葵":"kui","茈":"ci","胡":"hu","车":"che","豫":"yu","薏":"yi","苡":"yi","仁":"ren","泽":"ze","泻":"xie","远":"yuan","龙":"long","辛":"xin","斛":"hu","巴":"ba","戟":"ji","蒿":"hao","箭":"jian","奄":"yan","闾":"lu","析":"xi","蓂":"ming","蓍":"shi","芝":"zhi","卷":"juan","蓝":"lan","芎":"xiong","穷":"qiong","蘼":"mi","芜":"wu","连":"lian","蒺":"ji","藜":"li","耆":"qi","肉":"rou","松":"song","漏":"lou","芦":"lu","营":"ying","决":"jue","茜":"qian","飞":"fei","廉":"lian","味":"wei","旋":"xuan","蛇":"she","茵":"yin","陈":"chen","杜":"du","若":"ruo","沙":"sha","兔":"tu","藿":"huo","徐":"xu","卿":"qing","刍":"chu","衔":"xian","王":"wang","升":"sheng","麻":"ma","蘘":"rang","姑":"gu","羁":"ji","屈":"qu","淮":"huai","牡":"mu","菌":"jun","槐":"huai","枸":"gou","杞":"qi","茯":"fu","苓":"ling","榆":"yu","酸":"suan","枣":"zao","檗":"bo","漆":"qi","加":"jia","蔓":"man","荆":"jing","夷":"yi","桑":"sang","寄":"ji","贞":"zhen","蕤":"rui","橘":"ju","柚":"you","髲":"bi","麝":"she","熊":"xiong","胶":"jiao","阿":"a","雄":"xiong","肪":"fang","蜜":"mi","蜂":"feng","蜡":"la","蛎":"li","蜱":"pi","蛸":"shao","蛤":"ha","蠡":"li","鱼":"yu","鲤":"li","藕":"ou","茎":"jing","萄":"tao","蓬":"peng","蘽":"lei","头":"tou","蕡":"fen","苋":"xian","瓜":"gua","蒂":"di","苦":"ku","菜":"cai","灰":"hui","礜":"yu","铅":"qian","粉":"fen","钖":"yang","赭":"zhe","卤":"lu","咸":"xian","垩":"e","琅":"lang","玕":"gan","乌":"wu","半":"ban","夏":"xia","虎":"hu","掌":"zhang","鸢":"yuan","葶":"ting","苈":"li","桔":"jie","梗":"geng","莨":"lang","菪":"dang","钩":"gou","吻":"wen","射":"she","恒":"heng","蜀":"shu","遂":"sui","敛":"lian","葙":"xiang","雚":"guan","芋":"yu","贯":"guan","众":"zhong","荛":"rao","牙":"ya","羊":"yang","踯":"zhi","躅":"zhu","商":"shang","陆":"lu","蹄":"ti","萹":"bian","蓄":"xu","狼":"lang","毒":"du","翁":"weng","鬼":"gui","臼":"jiu","桃":"tao","翘":"qiao","蔺":"lin","茹":"ru","韭":"jiu","鹿":"lu","蚤":"zao","休":"xiu","盖":"gai","枯":"ku","芫":"yan","椒":"jiao","皂":"zao","荚":"jia","柳":"liu","楝":"lian","莽":"mang","雷":"lei","丸":"wan","桐":"tong","梓":"zi","环":"huan","溲":"sou","鼠":"shu","栾":"luan","豚":"tun","卵":"luan","麋":"mi","鼯":"wu","畜":"chu","毛":"mao","虾":"xia","蟆":"ma","马":"ma","刀":"dao","蜕":"tui","颈":"jing","蚯":"qiu","蚓":"yin","翳":"yi","螉":"weng","蜈":"wu","蚣":"gong","蛭":"zhi","斑":"ban","蟊":"mao","猫":"mao","贝":"bei","蚕":"can","雀":"que","瓮":"weng","蜣":"qiang","螂":"lang","蝼":"lou","蛄":"gu","妇":"fu","萤":"ying","火":"huo","衣":"yi","杏":"xing","腐":"fu","婢":"bi","瓠":"hu","斳":"qin","彼":"bi","灯":"deng","芯":"xin","密":"mi","陀":"tuo","僧":"seng","炙":"zhi","鳖":"bie","苇":"wei","菀":"wan","倍":"bei","百":"bai","霜":"shuang","银":"yin","薄":"bao","藤":"teng","威":"wei","仙":"xian","蝎":"xie","瓦":"wa","楞":"leng","夜":"ye","交":"jiao","党":"dang","竹":"zhu","莱":"lai","菔":"fu","芥":"jie","苍":"cang","柴":"chai","甜":"tian","枳":"zhi","壳":"ke","锁":"suo","硫":"liu","雌":"ci","膏":"gao","慈":"ci","凝":"ning","起":"qi","孔":"kong","孽":"nie","殷":"yin","铁":"tie","姜":"jiang","枲":"xi","耳":"er","葛":"ge","篓":"lou","芍":"shao","瞿":"qu","玄":"xuan","秦":"qin","艽":"jiao","知":"zhi","淫":"yin","芩":"qin","狗":"gou","脊":"ji","芮":"rui","茅":"mao","苑":"yuan","败":"bai","酱":"jiang","鲜":"xian","浆":"jiang","槀":"gao","萆":"bi","薢":"xie","萍":"ping","藻":"zao","己":"ji","款":"kuan","先":"xian","积":"ji","雪":"xue","孙":"sun","爵":"jue","假":"jia","吴":"wu","茱":"zhu","萸":"yu","栀":"zhi","荑":"ti","厚":"hou","葳":"wei","棘":"ji","眼":"yan","萝":"luo","卫":"wei","矛":"mao","欢":"huan","茸":"rong","鳃":"sai","羖":"gu","羚":"ling","犀":"xi","燕":"yan","屎":"shi","猬":"wei","露":"lu","房":"fang","蟹":"xie","蚱":"zha","蝉":"chan","蛴":"qi","螬":"cao","贼":"zei","僵":"jiang","鮀":"tuo","樗":"chu","蛞":"kuo","蝓":"yu","虻":"meng","蜚":"fei","蠊":"lian","蟅":"zhe","虫":"chong","伏":"fu","翼":"yi","梅":"mei","粟":"su","黍":"shu","蓼":"liao","葱":"cong","并":"bing","治":"zhi","枢":"shu","度":"du","量":"liang","衡":"heng","朝":"chao","换":"huan","算":"suan","痉":"jing","湿":"shi","暍":"ye","狐":"hu","惑":"huo","历":"li","劳":"lao","痈":"yong","咳":"hai","嗽":"sou","奔":"ben","胸":"xiong","短":"duan","满":"man","疝":"shan","宿":"su","食":"shi","痰":"tan","饮":"yin","渴":"ke","利":"li","淋":"lin","瘅":"dan","惊":"jing","悸":"ji","吐":"tu","衄":"nu","瘀":"yu","呕":"ou","哕":"hui","疮":"chuang","浸":"jin","趺":"fu","蹶":"jue","指":"zhi","臂":"bi","肿":"zhong","蚘":"hui","妊":"ren","娠":"shen","产":"chan","剂":"ji","处":"chu","癌":"ai","渐":"jian","冻":"dong","切":"qie","了":"le","硬":"ying","绞":"jiao","管":"guan","堵":"du","尿":"niao","炎":"yan","脓":"nong","疡":"yang","宫":"gong","肌":"ji","瘤":"liu","孕":"yun","右":"you","左":"zuo","除":"chu","脑":"nao","乾":"qian","坤":"kun","屯":"tun","蒙":"meng","需":"xu","讼":"song","履":"lu","泰":"tai","否":"fou","谦":"qian","蛊":"gu","观":"guan","噬":"shi","嗑":"ke","贲":"ben","剥":"bo","无":"wu","妄":"wang","颐":"yi","坎":"kan","遁":"dun","壮":"zhuang","晋":"jin","睽":"kui","蹇":"jian","损":"sun","益":"yi","夬":"guai","姤":"gou","萃":"cui","困":"kun","井":"jing","革":"ge","鼎":"ding","震":"zhen","艮":"gen","妹":"mei","丰":"feng","巽":"xun","兑":"dui","涣":"huan","孚":"fu","既":"ji","济":"ji","丑":"chou","男":"nan","寅":"yin","卯":"mao","申":"shen","亥":"hai","巳":"si","酉":"you","戌":"xu","戍":"shu","局":"ju","煞":"sha","遯":"dun","批":"pi","识":"shi","难":"nan","哪":"na","渊":"yuan","冲":"chong","丘":"qiu","墟":"xu","京":"jing","表":"biao","把":"ba","栏":"lan","进":"jin","双":"shuang","向":"xiang","回":"hui","忆":"yi","溪":"xi","腕":"wan","谷":"gu","输":"shu","荥":"xing","俞":"yu","首":"shou","项":"xiang","填":"tian","些":"xie","郄":"qie","募":"mu","多":"duo","最":"zui","错":"cuo","误":"wu","确":"que","歌":"ge","诀":"jue","里":"li","紧":"jin","接":"jie","到":"dao","缺":"que","足":"zu","属":"shu","直":"zhi","词":"ci","概":"gai","括":"kuo","春":"chun","蕃":"bo","秀":"xiu","闭":"bi","秋":"qiu","谓":"wei","季":"ji","键":"jian","描":"miao","提":"ti","居":"ju","万":"wan","纲":"gang","父":"fu","仓":"cang","廪":"lin","官":"guan","职":"zhi","君":"jun","何":"he","喻":"yu","傅":"fu","导":"dao","军":"jun","谋":"mou","虑":"lu","强":"qiang","渎":"du","伎":"ji","巧":"qiao","津":"jin","滨":"bin","傍":"bang","域":"yu","东":"dong","冰":"bing","冽":"lie","放":"fang","还":"hai","陵":"ling","品":"pin","质":"zhi","常":"chang","芪":"qi","淡":"dan","涩":"se","该":"gai","树":"shu","沼":"zhao","圆":"yuan","找":"zhao","卧":"wo","羽":"yu","状":"zhuang","色":"se","浮":"fu","沉":"chen","迟":"chi","恶":"e","念":"nian","降":"jiang","也":"ye","咽":"yan","眩":"xuan","但":"dan","欲":"yu","寐":"mei","意":"yi","语":"yu","撞":"zhuang","饥":"ji","抄":"chao","则":"ze","摘":"zhai","卡":"ka","剩":"sheng","适":"shi","枝":"zhi","符":"fu","吗":"ma","工":"gong","展":"zhan","仍":"reng","悬":"xuan","溢":"yi","支":"zhi","走":"zou","沥":"li","落":"luo","胁":"xie","肢":"zhi","如":"ru","倚":"yi","息":"xi","汗":"han","喘":"chuan","跗":"fu","校":"xiao","勘":"kan","几":"ji","缩":"suo","较":"jiao","即":"ji","份":"fen","贴":"tie","绕":"rao","顾":"gu","往":"wang","龄":"ling","优":"you","使":"shi","给":"gei","就":"jiu","途":"tu","已":"yi","才":"cai","忠":"zhong","叙":"xu","初":"chu","追":"zhui","丢":"diu","温":"wen","身":"shen","业":"ye","轴":"zhou","持":"chi","报":"bao","操":"cao","吸":"xi","烟":"yan","凭":"ping","因":"yin","被":"bei","唯":"wei","每":"mei","患":"huan","试":"shi","普":"pu","遍":"bian","疼":"teng","躺":"tang","睡":"shui","觉":"jue","特":"te","喜":"xi","忽":"hu","去":"qu","偏":"pian","好":"hao","询":"xun","眠":"mian","脚":"jiao","爻":"yao","它":"ta","们":"men","然":"ran","底":"di","释":"shi","昼":"zhou","诸":"zhu","轮":"lun","禄":"lu","财":"cai","帛":"bo","迁":"qian","兄":"xiong","弟":"di","夫":"fu","妻":"qi","科":"ke","元":"yuan","亨":"heng","设":"she","签":"qian","音":"yin","绍":"shao","很":"hen","窄":"zhai","峡":"xia","城":"cheng","狭":"xia","势":"shi","围":"wei","顶":"ding","派":"pai","折":"zhe","静":"jing","钳":"qian","呼":"hu","格":"ge","叫":"jiao","规":"gui","苗":"miao","丁":"ding","庚":"geng","构":"gou","鉴":"jian","庄":"zhuang","辂":"lu","库":"ku","近":"jin","眉":"mei","旁":"pang","延":"yan","垂":"chui","鼻":"bi","尖":"jian","央":"yang","貌":"mao","印":"yin","借":"jie","码":"ma","想":"xiang","寻":"xun","庆":"qing","样":"yang","际":"ji","择":"ze","添":"tian","源":"yuan","画":"hua","醒":"xing","拘":"ju","泥":"ni","牒":"die","装":"zhuang","倒":"dao","增":"zeng","旦":"dan","航":"hang","班":"ban","抵":"di","达":"da","省":"sheng","坐":"zuo","寺":"si","逍":"xiao","遥":"yao","祠":"ci","阁":"ge","路":"lu","隘":"ai","嘉":"jia","峪":"yu","庸":"yong","吉":"ji","辽":"liao","建":"jian","浙":"zhe","雅":"ya","绵":"mian","措":"cuo","辞":"ci","境":"jing","塘":"tang","田":"tian","野":"ye","植":"zhi","摊":"tan","非":"fei","乘":"cheng","船":"chuan","客":"ke","晚":"wan","怎":"zen","某":"mou","隐":"yin","始":"shi","凌":"ling","晨":"chen","搬":"ban","郊":"jiao","址":"zhi","老":"lao","炮":"pao","尝":"chang","副":"fu","珠":"zhu","葡":"pu","亲":"qin","负":"fu","责":"ze","刻":"ke","刚":"gang","尺":"chi","肘":"zhou","渠":"qu","背":"bei","溜":"liu","肩":"jian","髃":"yu","迎":"ying","泣":"qi","颊":"jia","腿":"tui","犊":"du","巨":"ju","隆":"long","踝":"huai","庭":"ting","厉":"li","趾":"zhi","极":"ji","腋":"ye","养":"yang","宗":"zong","听":"ting","睛":"jing","攒":"zan","委":"wei","昆":"kun","仑":"lun","涌":"yong","渚":"zhu","沟":"gou","率":"lu","跳":"tiao","髋":"kuan","敦":"dun","椎":"zhui","阙":"que","脘":"wan","膻":"shan","突":"tu","珍":"zhen","散":"san","伸":"shen","臀":"tun","喉":"hou","肋":"lei","胳":"ge","膊":"bo","截":"jie","臑":"nao","弯":"wan","窝":"wo","脖":"bo","拇":"mu","胛":"jia","枕":"zhen","肚":"du","脐":"qi","膈":"ge","脯":"pu","袋":"dai","勺":"shao","额":"e","脸":"lian","窍":"qiao","朵":"duo","鸣":"ming","胯":"kua","屁":"pi","股":"gu","胫":"jing","腓":"fei","板":"ban","丫":"ya","边":"bian","缘":"yuan","扯":"che","拉":"la","急":"ji","挛":"luan","胀":"zhang","痠":"suan","扎":"zha","牵":"qian","灼":"zhuo","辣":"la","烧":"shao","抽":"chou","搐":"chu","限":"xian","抬":"tai","踏":"ta","瞑":"ming","梦":"meng","做":"zuo","冷":"leng","凉":"liang","烫":"tang","潮":"chao","烦":"fan","畏":"wei","怕":"pa","盗":"dao","寝":"qin","嘴":"zui","燥":"zao","鼓":"gu","痞":"pi","饭":"fan","吃":"chi","嗳":"ai","饱":"bao","嗝":"ge","噫":"yi","呃":"e","反":"fan","泛":"fan","吞":"tun","稀":"xi","溏":"tang","泄":"xie","振":"zhen","晕":"yun","昏":"hun","慌":"huang","快":"kuai","躁":"zao","闷":"men","乏":"fa","力":"li","劲":"jin","疲":"pi","倦":"juan","怠":"dai","嗓":"sang","咙":"long","停":"ting","涕":"ti","姨":"yi","妈":"ma","瘙":"sao","痒":"yang","疹":"zhen","久":"jiu","喝":"he","裏":"li","伦":"lun","贵":"gui","柜":"gui","径":"jing","冒":"mao","压":"ya","哮":"xiao","救":"jiu","运":"yun","舌":"she","侃":"kan","循":"xun","迷":"mi","歪":"wai","斜":"xie","剧":"ju","烈":"lie","严":"yan","敏":"min","止":"zhi","伴":"ban","显":"xian","却":"que","握":"wo","拳":"quan","击":"ji","似":"si","帮":"bang","我":"wo","呢":"ne","舒":"shu","服":"fu","电":"dian","龥":"yu","煎":"jian"};
+const norm=s=>String(s).toLowerCase().replace(/[\u4e00-\u9fff]/g,c=>dict.get(c)||c).replace(/黄耆/g,'黄芪').replace(/针炙|针久|鍼灸/g,'针灸').replace(/足三理/g,'足三里').replace(/金[贵柜]要略/g,'金匮要略').replace(/皇帝内经|黄帝内径/g,'黄帝内经').replace(/伤寒[伦轮]/g,'伤寒论').replace(/紫薇斗数/g,'紫微斗数');
+const herbNames=unique(chapters.filter(x=>x.id===2).map(x=>norm(x.title.replace(/^[\d.、]+/,'').split(/[（、(]/)[0])).filter(s=>s.length>=2&&s.length<=6));
+const vocab=unique([...pointNames,...forms,...subjects.map(x=>x.title),...tracks.flatMap(t=>[t.name,t.name.slice(3)]),...known,...concepts.map(a=>a[0]),...herbNames,...quick.flat(),...split('内经 灵枢 素问 本草纲目 经筋 十二经脉 五输穴 足太阳 手太阴 上古天真论 辨太阳病 阴阳 五行 太阳病 阳明病 少阳病 太阴病 少阴病 厥阴病 伤寒 金匮 伤风 感冒 肺炎 高血压 糖尿病 中风 头痛 脚气 痛风 历节 痹证 哮喘 鼻炎 癌症 肝病 心脏病 胃病 胃炎 风寒 风热 便血 腹满 燥热 急救 流注 艾灸 奇经八脉 五运六气 舌诊 脉诊 天纪 人纪 地纪 侃卦')]).filter(t=>t.length>=2).sort((a,b)=>b.length-a.length);
+const roman=vocab.map(v=>{const a=Array.from(v,x=>pin[x]||x);return [v,a.join(''),a.map(p=>p[0]).join('')]});
+function pins(s,partial=false){let k=s.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\s'’]/g,'');return /^[a-z]{2,}$/.test(k)?roman.filter(([v,p,b])=>partial?p.startsWith(k)||b.startsWith(k):p===k||b===k).map(r=>r[0]):[]}
+const baseTerms=['针灸','穴位','医案','方剂','中药','课程','夜间','饭后','内侧','外侧'];
+const classes=[/经络|经脉|循行|经筋/,/穴位|针灸|取穴|穴道|扎针|哪个穴|什么穴/,/汤药|药方|方剂|方子|经方|喝什么汤|什么药|处方|汤剂/,/药材|本草|中药|性味|归经/,/医案|个案|病例|案例|跟诊|病案/,/视频|哪.{0,3}[课讲集]|讲过|课程|字幕|录像/,/经典|古籍|原文|哪本书|书里/,/考题|测试|练习|测评/];
+const risk=/呼吸困难|喘不上气|喘不过气|胸痛|胸口.{0,3}[痛疼]|胸部.{0,3}[痛疼]|昏迷|意识不清|叫不醒|口角歪斜|突然.{0,7}(无力|麻木|说不清|说不出|剧烈头痛)|大出血|吐血|呕血|严重过敏|剧烈腹痛|停止呼吸|胸闷.{0,6}气短|半边身子.{0,2}(没劲|动不了)/;
+function analyze(raw){
+ const s=norm(raw).slice(0,240).trim(),pys=pins(s),negative=[],groups=[],intent=[],body=[],detail=[],changes=[];
+ const mentions=points.find(t=>t.code.toLowerCase()===s);
+ const clean=s.replace(/有没有/g,"").replace(/(?:并没有|没有|不伴有?|不含|排除|不要|否认|未出现|无明显|无)([^，。；、\s+但却和]{1,10})/g,(m,w)=>{if(/^力|法|论|名指/.test(w))return m;negative.push(w.replace(/症状$|的情况$/,''));return ' '});
+ const excludes=unique(negative.flatMap(w=>[w,...concepts.filter(a=>a.some(t=>t.length>1&&w.includes(t))).flat().filter(t=>t.length>1)]));
+ classes.forEach((r,i)=>{if(r.test(clean))intent.push(i+1)});
+ const go=a=>{let terms=unique(a.map(norm));if(terms.length&&!groups.some(x=>x[0]===terms[0]))groups.push(terms)};
+ if(mentions)go([mentions.title]);if(pys.length)go(pys);
+ if(s!==raw.trim()&&/[\u4e00-\u9fff]/.test(raw))changes.push(s);
+ let rest=clean;for(let v of [...forms,...pointNames,...subjects.map(x=>x.title)].sort((a,b)=>b.length-a.length)){if(rest.includes(v)){go([v]);rest=rest.replaceAll(v,' ')}}const remain=rest.replace(/脚脖子/g,'脚踝').replace(/手脖子/g,'手腕').replace(/脚指头/g,'脚趾').replace(/腿肚子/g,'腿肚').replace(/拉肚子/g,'腹泻').replace(/胳膊肘/g,'肘部');rest=remain;
+ for(let a of concepts){
+  let hit=a.filter(t=>remain.includes(t)).sort((a,b)=>b.length-a.length)[0];
+  if(!hit||hit==='臂'&&/上臂|大臂|手臂/.test(remain)&&!/前臂|小臂/.test(remain))continue;
+  if(a[0]==='夜间'&&/夜里|半夜|凌晨/.test(clean))detail.push(clean.match(/(?:夜里|半夜|凌晨)[一二三四五六七八九十\d]*点?/)[0]);
+  if(known.includes(a[0])||a[0]==='手臂')body.push(a[0]);
+  if(baseTerms.includes(a[0]))detail.push(a[0]);
+  if(!baseTerms.includes(a[0])||['夜间','饭后','内侧','外侧'].includes(a[0]))go(a);
+  for(let v of a)rest=rest.replaceAll(v,' ');
+ }
+ for(let t of vocab){if(rest.includes(t)&&!baseTerms.includes(t)){go([t]);rest=rest.replaceAll(t,' ')}}
+ for(let word of split('握拳 提重物 按压 静止 劳损 受伤 撞击 刺痛 胀痛 灼热 红肿 左侧 右侧 左边 右边 肘关节 中间 上举 手腕活动'))if(clean.includes(word)){detail.push(word);if(!groups.length||!['左侧','右侧','左边','右边','中间'].includes(word))go([word])}
+ if(!groups.length&&/^(针灸|针炙|针久)$/.test(s))go(['针灸']);if(!groups.length&&!pys.length){
+  let fallback=clean.replace(/在哪一节课|这个问题|有关|哪里能|看一下|搜一下/g," ").replace(/倪海厦|倪师|老师|有没有|应该|关于|相关的?|类似的?|真实的?|怎么|哪里|请问|一下|帮我|找找|哪些|哪个|什么|查找|讲过|资料|适合|我想|学习|的|吗|呢|讲解|课程|[？?。！!，,《》]/g,' ').trim();
+  for(let v of split(fallback))if(!baseTerms.includes(v))go([v]);
+ }
+ if(intent.length&&groups.length===1&&/^(相关|真实|有|倪海厦在哪一节课讲过这个问题|在哪一节课这个问题|有吗)$/.test(groups[0][0]))groups.length=0;if(!groups.length&&intent.length)go([['','经络','穴位','方剂','本草','医案','视频','原文','练习'][intent[0]]]);
+ if(!groups.length&&clean.trim())go([clean.trim()]);
+ const onlyType=groups.length===1&&['经络','穴位','方剂','本草','医案','视频','原文','练习'].includes(groups[0][0]);
+ let terms=unique(groups.flat()),sensitive=body.length||concepts.slice(0,concepts.findIndex(x=>x[0]==='针灸')).some(a=>terms.includes(a[0]))||/我|疼|痛|怎么治|吃什么|喝什么|不舒服/.test(clean);
+ return {bookScope:['伤寒论','金匮要略','针灸大成','黄帝内经','神农本草经'].find(t=>s.includes(t)),raw,s,pys,groups:groups.slice(0,16),terms,negative,excludes,body:unique(body),detail:unique(detail),intent,changes,urgent:risk.test(clean),onlyType,sensitive}
+}
+function nearby(s){let a=norm(s);if(a.length<2||a.length>8)return [];return vocab.filter(t=>{if(t===a||Math.abs(t.length-a.length)>1)return false;let i=0,j=0,n=0;while(i<a.length&&j<t.length){if(a[i]===t[j]){i++;j++;continue}if(++n>1)return false;if(a.length>=t.length)i++;if(a.length<=t.length)j++}return n+a.length-i+t.length-j===1}).slice(0,7)}
+function suggest(s){
+ const k=norm(s.trim());if(!k)return hot;
+ const a=analyze(s),area=a.body[0],items=vocab.filter(t=>t.includes(k));
+ return unique([...(area?[area+'内侧疼痛',area+'外侧疼痛',area+'肌肉酸痛',area+'经络循行',area+'穴位分布',area+'相关医案',area+'相关课程']:[]),...pins(s),...pins(s,true),...items,...a.groups.map(a=>a[0]),...nearby(k)]).filter(t=>t!==s).slice(0,8)
+}
+const hot=['足三里','桂枝汤','黄芪','小臂内侧的筋疼','睡不着还口干','饭后腹胀打嗝','肩膀抬起来疼','伤寒论'];
+const ids=[0,1,2,3,4,0,3,4,8,6,5,9,10,23,11,7,2,7];
+const idx=[],lines={},indexed=new Set(),intro=['目录索引','经典原文 · 电子转录','课程整理','学员记录 · 目录','汉唐原站 · 目录','站内练习','本机字幕 · 待核','WHO 标准索引','网络整理 · 版本待核'];
+const pointRE=new RegExp(pointNames.join('|')),formRE=/[一-龥]{2,9}(?:汤|散|丸|饮|煎|膏)方|桂枝汤|小柴胡汤|四逆汤|麻黄汤|方剂|方药|处方/;
+const chanRE=/经络|经脉|经筋|[手足](太阴|太阳|厥阴|少阴|少阳|阳明)|肺经|心经|胃经|大肠经|心经|三焦经|心包经|任脉|督脉|肝经|肾经/;
+function add(o){
+ let txt=norm(o.text||''),name=norm(o.name),test=txt+' '+name,kind=o.kind||[];
+ if(chanRE.test(test))kind.push(1);if(pointRE.test(test)||/腧穴|穴位|原穴/.test(test))kind.push(2);
+ if(formRE.test(test)||forms.some(v=>test.includes(v)))kind.push(3);
+ if(o.id===2||/药性|本草|药材/.test(test))kind.push(4);
+ if(/治验|医案|案例|病案|跟诊|患者|诊疗日记/.test(test))kind.push(5);
+ if(o.source===2||o.source===6||o.course&&film[o.id])kind.push(6);
+ if(o.path||o.book!=null)kind.push(7);
+ idx.push({...o,txt,nameN:name,kind:unique(kind),uid:idx.length})
+}
+function init(){
+ subjects.forEach(s=>{
+ add({id:s.id,name:s.title,text:[s.caption,s.keys,...s.books.map(r=>r[0]),...s.rows.map(r=>r[1])].join(' · '),course:true,source:0,kind:[8]});
+ if([14,20,21,22,7,19].includes(s.id))s.rows.forEach(([date,title,url],i)=>add({id:s.id,name:title,text:s.title+' · '+date,row:i,url,source:s.id===20?3:s.id===7?0:4,kind:s.id===19?[6]:[14,20].includes(s.id)?[5]:[7]}))
+ });
+ chapters.forEach((c,i)=>add({name:c.title,id:c.id,text:c.section+' · '+subject(c.id).title,path:c.path,chapter:i,source:0,kind:[8]}));
+ assessmentRows.forEach(([s,u,r,d,p,a,o,h],i)=>add({name:u,id:ids[s],text:p,extra:norm(h+' '+a.join(' ')),quiz:i,source:5,kind:[8]}));
+ tracks.forEach((t,i)=>add({name:t.name,id:0,text:t.terms.map(m=>m.title).join(' · '),track:i,source:7,kind:[1]}));
+ points.forEach(p=>add({name:p.title,id:0,text:p.channel+' · '+p.code+' · '+p.part,point:p,source:7,kind:[2]}))
+}
+function indexText(key,content,meta){
+ if(indexed.has(key)||!content)return;
+ let rows=content.split('\n');lines[key]=rows;
+ let title='',sub='';
+ rows.forEach((line,i)=>{
+ let text=line.trim();if(!text)return;
+ if(meta.book!=null&&text.length<28&&!/[。，：；、]/.test(text)){if(/^卷/.test(text)){title=text;sub=''}else if(/^(辨|[\u4e00-\u9fa5]{1,14}第[一二三四五六七八九十百]+$)|部[上中下]品$/.test(text)||meta.book===0&&/^[\u4e00-\u9fa5]{3,16}(歌|穴法|门|治证|图|赋|法|篇|经|论|证|诀|穴|主治|考)$/.test(text))sub=text}
+ const head=[meta.name,title,sub].filter((x,i,a)=>a.indexOf(x)===i&&x).join(' · ');
+ for(let start=0;start<text.length;start+=280){
+ let part=text.slice(start,start+320);if(start&&part.length<=40)break;
+ add({...meta,name:head,text:part,key,line:i,start})
+ }
+ });indexed.add(key)
+}
+function rank(a){
+ let found=[],phrase=a.s.replace(/^《|》$/g,''),core=a.groups.filter(g=>!['内侧','外侧','夜间','饭后','疼痛','筋疼','活动受限'].includes(g[0]));
+ if(!a.groups.length||a.urgent)return [];
+ let groups=a.groups.map(g=>g.map(t=>[t,t.length>1?1:.46]));
+ for(let d of idx){
+ if(a.bookScope&&d.id!==['针灸大成','黄帝内经','神农本草经','伤寒论','金匮要略'].indexOf(a.bookScope)&&!d.nameN.includes(a.bookScope)&&!d.txt.includes(a.bookScope))continue;
+ let full=d.nameN+' '+d.txt+(d.extra?' '+d.extra:'');
+ if(d.file!=null&&!files.get(d.id)?.some(f=>f.key===d.file))continue;if(a.tie&&!full.includes(a.tie))continue;if(a.excludes.some(t=>full.includes(t)))continue;
+ let hits=[],score=0,main=0,ok=0;
+ for(let j=0;j<groups.length;j++){
+ const g=groups[j],pair=g.find(([s])=>full.includes(s));if(!pair)continue;
+ let [term,weight]=pair;hits.push(term);ok++;
+ if(term.length>1&&d.txt.includes(term))score+=4;let h=d.nameN.includes(term);if(core.includes(a.groups[j]))main++;
+ score+=weight*(term===g[0][0]?11:9)+(h?5:0)+(d.nameN.replace(/^[\d.]+/,'')===term?24:0)
+ }
+ if(a.onlyType){if(!a.intent.some(k=>d.kind.includes(k)))continue;score+=1}
+ if(!score||core.length&&!main&&!a.onlyType)continue;
+ if(a.bookScope&&groups.length>1&&!hits.some(h=>h!==a.bookScope))continue;
+ if(a.body.length&&a.sensitive&&!a.groups.filter(g=>a.body.includes(g[0])).some(g=>g.some(t=>full.includes(t))))continue;
+ if(phrase.length>1&&full.includes(phrase))score+=24;
+ if(a.intent.some(k=>d.kind.includes(k)))score+=13;if(d.kind.includes(5)&&a.intent.includes(5))score+=13;
+ if(d.source===1||d.source===2)score+=3;
+ if(d.point&&a.body.length&&!a.terms.includes(d.nameN))score-=7;
+ if(ok===groups.length)score+=8;if(a.groups.length>1)score+=ok*6;if(d.course&&a.terms.includes(d.nameN))score+=32;
+ if(d.quiz!=null&&!a.intent.includes(8))score-=7;
+ found.push({d,score,hits:unique(hits),ok})
+ }
+ return found.sort((x,y)=>y.score-x.score||y.ok-x.ok||x.d.uid-y.d.uid)
+}
+
+let prepared=false,classicJob,netJob,corpusCount=0,transCount=0,offline=0,failed=[],localCount=0;
+const tick=()=>new Promise(r=>setTimeout(r,0));
+async function classics(){
+ if(classicJob)return classicJob;
+ classicJob=(async()=>{
+ for(let i of [3,4,1,2,0,5]){
+ let k='c'+i;if(indexed.has(k))continue;
+ try{
+ let s;
+ try{let buf=Uint8Array.from(atob(classicGzip[i]),c=>c.charCodeAt(0));s=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+ catch{let resp=await fetch(encodeURI('https://raw.githubusercontent.com/'+classicBase+books[i]+'.txt'),{referrerPolicy:'no-referrer'});if(!resp.ok)throw Error();s=await resp.text()}
+ indexText(k,s,{name:books[i],id:[0,1,2,3,4,1][i],book:i,source:1});corpusCount++;
+ }catch{}await tick()
+ }
+ })();return classicJob
+}
+async function localSubs(){
+ for(let [id,list] of files)for(let f of list.filter(subFile)){
+ let key='sub'+f.key;if(indexed.has(key))continue;
+ try{let b=await f.file.arrayBuffer(),txt=new TextDecoder().decode(b);
+ if(txt.includes('�'))txt=new TextDecoder('gb18030').decode(b);
+ let cues=parseSub(txt),meta={id,source:6,name:f.name,file:f.key,key};
+ if(cues.length){lines[key]=cues.map(c=>c.line);cues.forEach((c,i)=>add({...meta,text:c.line,line:i,time:c.start}));indexed.add(key)}
+ else indexText(key,txt,meta);
+ localCount++}catch{}
+ }
+}
+async function moreTexts(){
+ if(netJob)return netJob;
+ netJob=(async()=>{
+ let queue=pathsAll.map((p,i)=>({p,i})).filter(t=>!indexed.has('t'+t.i));failed=[];
+ async function take(){while(queue.length){
+ let {p,i}=queue.shift(),s=await readSource(p);if(!s){failed.push(i);continue}
+ indexText('t'+i,s,{name:courseNames[i]+' · 课程文稿',source:2,id:i===5?8:i,path:p});transCount++;await tick()
+ }}
+ await Promise.all([take(),take()]);netJob=null
+ })();return netJob
+}
+const cleanup=s=>s.replace(/[\u0000-\u0008]/g,'').replace(//g,'　');
+function marked(s,hits=[]){
+ s=cleanup(s);if(!hits.length)return e(s);
+ let a=norm(s),ms=[];
+ for(let word of hits){if(!word)continue;let pos=0;while((pos=a.indexOf(word,pos))!==-1){ms.push([pos,pos+word.length]);pos+=word.length}}
+ let t='',n=0;for(let [l,r] of ms.sort((x,y)=>x[0]-y[0]||y[1]-x[1]))if(l>=n){t+=e(s.slice(n,l))+'<mark>'+e(s.slice(l,r))+'</mark>';n=r}
+ return t+e(s.slice(n))
+}
+const cut=(s,hits,n=122)=>{let a=norm(s),i=hits.map(h=>a.indexOf(h)).filter(v=>v>=0).sort((a,b)=>a-b)[0]||0,start=Math.max(0,i-30);return (start?'…':'')+s.slice(start,start+n)+(s.length>start+n?'…':'')};
+let state={raw:'',filter:0,order:0,max:14,compare:[],choices:[],context:'',seen:[],skip:false},serial=0,results=[],currentA={terms:[]},view=[],lastBase='',selected=[],face=0,side=0;
+const groupBtn=(action,value,label,on=false)=>'<button type="button" data-sk="'+action+'" data-v="'+e(String(value))+'" aria-pressed="'+on+'">'+e(label)+'</button>';
+const chip=(s,on=false)=>groupBtn('pick',s,s,on);
+const choices=(a,act='pick')=>a.map(t=>groupBtn(act,t,t)).join('');
+const mic='<button type="button" data-sk="mic" class="vMic" aria-label="语音搜索" title="语音搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="20" height="20"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>';
+function historyBox(){
+ const log=get('lookupLog',[]),saved=get('lookupPins',[]),enabled=get('lookupRemember',false);
+ return '<details class="skHistory"><summary>搜索收藏与历史</summary><div class="skRow">'+groupBtn('remember','',enabled?'已开启历史 · 点击关闭':'历史已关闭 · 点击开启',enabled)+groupBtn('clear','','清空搜索历史')+'</div><p>历史默认关闭。开启后会在此浏览器保存问题，包括症状描述。主动收藏的条件单独保存。</p><b>收藏条件</b><div class="skRow">'+(saved.map((o,i)=>groupBtn('saved',i,o.query+' · '+sections[o.filter])+groupBtn('unpin',i,'移除')).join('')||'还没有收藏')+'</div><b>本机字幕书签</b><div class="skRow">'+get('lookupClips',[]).map((x,i)=>groupBtn('savedcue',i,x.name+' · '+clock(x.t))+groupBtn('delcue',i,'移除')).join('')+'</div><b>最近搜索</b><div class="skRow">'+choices(log)+'</div><b>最近浏览</b><div class="skRow">'+historyLog.slice(0,5).map((x,i)=>groupBtn('recent',i,labelOf(x))).join('')+'</div></details>'
+}
+function wireSuggest(input,box){
+ if(!input||!box)return;
+ let composing=false;
+ const fill=()=>{let s=input.value.trim();if(composing)return;let a=s?suggest(s):hot;box.hidden=!a.length;
+ box.innerHTML='<small>'+(s?'联想检索':'常用检索')+'</small>'+choices(a)};
+ input.addEventListener('compositionstart',()=>composing=true);
+ input.addEventListener('compositionend',()=>{composing=false;fill()});
+ input.addEventListener('focus',fill);
+ input.addEventListener('input',fill);
+ input.addEventListener('keydown',ev=>{if(ev.key==='Escape')box.hidden=true;if(ev.key==='ArrowDown'&&!box.hidden){ev.preventDefault();box.querySelector('button')?.focus()}});
+ box.addEventListener('keydown',ev=>{if(ev.key==='Escape'){input.focus();box.hidden=true}});
+}
+function mount(){
+ if(!prepared){init();prepared=true}
+ let w=$('#workspace'),previous=document.createElement('div');while(w.firstChild)previous.append(w.firstChild);
+ w.innerHTML='<section class="scholar"><div class="skTop"><h3>查典问学</h3><span>关键词与语义关联 · 本机检索</span></div><div class="skBar"><div class="skInput"><textarea aria-label="智能语义检索" id="skQuery" rows="2" maxlength="240" placeholder="用自己的话描述想查的内容，例如：小臂内侧的筋疼，哪节课讲过？"></textarea>'+mic+'<div class="skSuggest" hidden></div></div><button data-sk="submit">检索</button></div><div class="skRow skTools">'+groupBtn('body','','按身体部位查')+groupBtn('atlas','','经络与穴位图索引')+groupBtn('save','','收藏条件')+groupBtn('reset','','清空')+'</div><div id="skOut"></div><div id="skHistory">'+historyBox()+'</div></section><details id="skLegacy"><summary>原有分章目录与六部文稿逐字检索</summary></details>';
+ $('#skLegacy').append(previous);const input=$('#skQuery');input.value=q.value;
+ wireSuggest(input,$('.skInput .skSuggest'));
+ input.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing&&!ev.shiftKey){ev.preventDefault();run(input.value)}};
+ if(q.value.trim())run(q.value,{restore:q.value===state.raw});else empty();
+}
+function empty(){
+ $('#skOut').innerHTML='<div class="skIntro"><h3>常用学习词条</h3><div class="skRow">'+choices(hot)+'</div><p>支持简繁体、别名、全拼与首字母。可输入“胃痛但没有反酸”排除无关内容。</p><h3>浏览馆藏</h3><div class="skRow">'+['经络','穴位','方剂','本草','医案','视频','原文','练习'].map(v=>chip(v)).join('')+'</div></div>'+coverage()
+}
+function coverage(){return '<details class="skCover"><summary>检索范围 · 24 个专题 / 744 篇章节目录 / 270 道练习</summary><p>古籍正文 '+corpusCount+' / 6　·　课程整理稿 '+transCount+' / 6　·　本机字幕 '+localCount+' 份　·　已打开的分章正文 '+offline+' 篇</p><p>六种古籍来自殆知阁电子转录本，按原文件行号定位，保留校注及可能的识别误差。网络整理稿按需下载，本机匹配。外站医案和未读取的章节仅检索目录，不能据此确认内容。</p><p>搜索词不随请求发给资料站。外部链接和语音服务另受提供方规则约束。原版已核验、自动转写或 AI 归纳须有证据才标示。</p></details>'}
+function start(s,opt={}){
+ s=s.trim().slice(0,240);if(tab!==6){tag=0;group=0;tab=6;q.value=s;state.raw='';draw();window.scrollTo?.(0,0)}
+ else run(s,opt)
+}
+async function run(raw,opt={}){
+ const n=++serial,s=raw.trim().slice(0,240);
+ if(!opt.restore){state.tie=opt.tie;state.filter=opt.filter||0;state.order=opt.order||0;state.choices=[];state.context=opt.context||'';state.skip=false;state.compare=[]}
+ state.max=14;state.raw=s;q.value=s;$('#skQuery').value=s;$('#word').value=s;listChapters();
+ $('.skInput .skSuggest').hidden=true;
+ if(!s){empty();return}
+ const a=currentA=analyze(s);a.tie=state.tie;
+ if(a.urgent){results=[];paint();return}
+ if(get('lookupRemember',false)&&!opt.restore){put('lookupLog',unique([s,...get('lookupLog',[])]).slice(0,20));$('#skHistory').innerHTML=historyBox()}
+ const out=$('#skOut');out.innerHTML='<p class="skLoading" role="status">正在查阅目录、古籍与本机字幕…</p>';
+ await Promise.all([classics(),localSubs()]);
+ if(n!==serial||!out.isConnected)return;
+ results=rank(a);paint();
+ if(transCount<6&&!opt.noRemote){
+ const status=$('#skNet');if(status)status.textContent='正在补查六部课程文稿…';
+ await moreTexts();
+ if(n!==serial||!out.isConnected)return;
+ results=rank(a);let value=$('#skNext')?.value,focus=document.activeElement?.id==='skNext';paint();if(value)$('#skNext').value=value;if(focus)$('#skNext').focus()
+ }
+}
+function refine(a){
+ if(state.skip||!a.sensitive)return '';
+ let parts=[];
+ if(a.body.includes('前臂'))parts.push(['具体位置',['靠近手腕','前臂中间','靠近肘关节','整条前臂','内侧','外侧']]);
+ if(a.body.length||/痛|疼/.test(a.s)){
+ parts.push(['什么感觉',['酸痛','刺痛','胀痛','牵拉痛','麻木','灼热感']],['什么情况下更明显',['握拳','手腕活动','提重物','按压','静止','上举']],['还有这些情况吗',['劳损','受伤','撞击','红肿','无力']])
+ }else parts.push(['出现时间',['饭后','夜间','凌晨','白天']],['还想对照',['口干','盗汗','心悸','乏力']]);
+ return '<details class="skRefine" '+(a.body.includes('前臂')?'open':'')+'><summary>补充描述，缩小查找范围</summary>'+parts.map(([t,v])=>'<div class="skRow"><b>'+t+'</b>'+v.map(x=>groupBtn('add',x,x,a.s.includes(x))).join('')+'</div>').join('')+groupBtn('skip','','跳过，直接看资料')+'</details>'
+}
+function sourceLabel(d){if(d.source===7)return "穴名与编号索引 · WHO 图谱可查";if(d.source===2)return "网络课程整理 · 待核";if(d.source===4&&!/hantang\.com/.test(d.url||""))return "外站目录 · 待核";return d.id===19&&d.row!=null?'访谈网络整理 · 目录':intro[d.source]}
+function lineTag(d){return d.time!=null?clock(d.time):d.line!=null?'第 '+(d.line+1)+' 行'+(d.source===2?' · 未逐句对时':''):d.course&&film[d.id]?'网络视频 · '+film[d.id][1]+' 集':d.chapter!=null?'章节目录':d.row!=null?'站点目录':''}
+function provenance(d){return [sourceLabel(d),lineTag(d)].filter(Boolean).join('　·　')}
+function promptCard(r,a){
+ const {d,hits,ok}=r;
+ const mid=d.key?lines[d.key][d.line]:d.text;
+ const caution=a.sensitive&&/(针.{0,6}寸|刺.{0,5}分|[一二三四五六七八九十百\d]+[两钱克枚升]|服.{0,3}[剂次])/u.test(d.text);
+ return '<article class="skResult"><div class="skMeta">'+e(provenance(d))+(ok<a.groups.length&&!a.onlyType?'　·　部分匹配':'')+'</div><button class="skTitle" data-sk="open" data-v="'+d.uid+'">'+marked(d.name,hits)+'</button><p>'+(caution?'原文含针法或用量，点开查看历史上下文。':marked(cut(d.text,hits),hits))+'</p><div class="skActions"><span>'+e(hits.length?'匹配 '+hits.join('、'):'分类浏览')+'</span>'+groupBtn('compare',d.uid,state.compare.includes(d.uid)?'取消对比':'加入对比',state.compare.includes(d.uid))+(d.time!=null?groupBtn('clip',d.uid,'存为时间书签'):'')+groupBtn('open',d.uid,d.quiz!=null?'练习此题':d.point?'查标准':d.track!=null?'看经络':d.course&&film[d.id]?'打开课程':'查看上下文')+'</div></article>'
+}
+function listing(){
+ const a=currentA;
+ view=results.filter(r=>!state.filter||r.d.kind.includes(state.filter));
+ const order=[5,1,3,4,2,7,6,0,5];
+ if(state.order===1)view.sort((x,y)=>order[x.d.source]-order[y.d.source]||y.score-x.score);
+ if(state.order===2)view.sort((x,y)=>(x.d.kind[0]||9)-(y.d.kind[0]||9)||y.score-x.score);
+ let panel=$('#skList');if(!panel)return;
+ let counts=sections.map((_,i)=>results.filter(x=>!i||x.d.kind.includes(i)).length);
+ panel.innerHTML='<div class="skTabs">'+sections.map((v,i)=>groupBtn('filter',i,v+' '+counts[i],state.filter===i)).join('')+'</div><div class="skSort">'+pickList(['相关度优先','来源可信度优先','资料类型'],state.order,'skOrder','排序方式')+groupBtn('pair','','对比 '+state.compare.length+' / 2')+'</div>'+(!view.length?'<p class="skEmpty">暂未找到可靠出处。试试以下词语，或放宽筛选条件。</p><div class="skRow">'+choices(unique([...nearby(a.s),...a.terms.filter(t=>t.length>1&&t!==a.s),...hot]).slice(0,7))+'</div>':view.slice(0,state.max).map(r=>promptCard(r,a)).join(''))+(view.length>state.max?'<button class="more" data-sk="more">再看 14 条</button>':'');
+ $('#skOrder').onchange=ev=>{state.order=+ev.target.value;listing()}
+}
+function paint(){
+ if(tab!==6||!$('#skOut'))return;
+ const a=currentA;
+ if(a.urgent){$('#skOut').innerHTML='<div class="skWarn" role="alert"><h3>请先确认安全</h3>若这些情况正在发生，请立即联系当地急救服务，不要等待检索或自行针刺、服药。 '+link('急症警示依据 · MedlinePlus',safety)+'</div>';return}
+ const terms=unique([...a.groups.map(g=>g[0]),...a.detail]);
+ const ties=unique(results.slice(0,38).flatMap(({d})=>[...(d.point?[d.point.channel]:[]),...tracks.filter(t=>d.txt.includes(t.name)).map(t=>t.name),...pointNames.filter(v=>d.txt.includes(v)),...forms.filter(v=>d.txt.includes(v)),...herbNames.filter(v=>d.txt.includes(v))])).filter(t=>!a.terms.includes(t)&&!a.excludes.includes(t)).slice(0,9);
+ const focus=a.groups.filter(g=>g.length>1).map(g=>g.slice(0,6).join(' / ')).join('　·　');
+ const exact=results.filter(r=>r.ok===a.groups.length).length;
+ $('#skOut').innerHTML='<div class="skAnalysis"><div class="skMeta">检索理解'+(state.context?' · 已沿用上次问题':'')+'</div><div class="skRow">'+terms.map(t=>'<b>'+e(t)+'</b>').join('')+a.intent.map(i=>'<em>'+sections[i]+'</em>').join('')+a.negative.map(t=>'<em>排除 '+e(t)+'</em>').join('')+'</div>'+
+ (a.pys.length?'<div class="skRow">拼音候选 '+choices(a.pys)+'</div>':'')+(a.changes.length?'<p>已规范为 '+e(a.s)+'</p>':'')+
+ (focus?'<details><summary>查看同义词与古籍近义表达</summary>'+e(focus)+'</details>':'')+
+ ((a.sensitive||a.intent.some(i=>i>=2&&i<=4)||forms.some(f=>a.s.includes(f))||a.pys.length)?'<p class="skCaution">'+(a.s.includes('筋')?'“筋”是口语描述，无法据此确定具体组织。':'')+'相关段落只供对读，匹配度不表示诊断概率。请勿照文自行针刺或用药。</p>':'')+'</div>'+
+ refine(a)+'<div class="skRow skFollow">'+groupBtn('follow','课程','相关课程')+groupBtn('follow','医案','类似医案')+groupBtn('follow','方剂','相关方剂')+groupBtn('follow','原文','对照原文')+groupBtn('follow','练习','课后练习')+'</div>'+
+ '<div class="skContinue"><input id="skNext" maxlength="100" aria-label="继续追问" placeholder="接着问，例如：伤寒论里有吗？"><button data-sk="next">追问</button></div>'+
+ (ties.length?'<details class="skGraph"><summary>知识关联 · 展开同段词条</summary><p>仅表示资料中共同出现。选择词条可以回查关联段落。</p><div class="skRow">'+choices(ties,'tie')+'</div></details>':'')+
+ '<div class="skCounts" role="status">'+(a.onlyType?'分类浏览':exact?'匹配全部词组 '+exact+' 条':'尚无完整匹配，以下为相关线索')+'　·　古籍 '+corpusCount+'/6　·　课程文稿 '+transCount+'/6 <span id="skNet">'+(failed.length?'部分文稿未加载':'')+'</span>'+(failed.length?groupBtn('retry','','重试'):'')+'</div><div id="skList"></div>'+coverage();
+ $('#skNext').onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing)follow(ev.target.value)};
+ listing()
+}
+
+function rememberChapter(path,content){
+ let i=chapters.findIndex(x=>x.path===path);if(i<0||indexed.has('ch'+i)||!content)return;
+ let c=chapters[i];indexText('ch'+i,content,{path,source:8,id:c.id,name:c.title});offline++
+}
+function showBody(){
+ const rear=face===1,profile=face===2,H=profile?600:521;
+ let zones='';
+ function spot(t,x,y,w,h,prefix=''){
+ let v=prefix+t;
+ zones+='<button type="button" class="skSpot" style="left:'+100*(x-w/2)/250+'%;top:'+100*(y-h/2)/H+'%;width:'+100*w/250+'%;height:'+100*h/H+'%" data-sk="region" data-v="'+v+'" title="'+v+'" aria-label="'+v+'" aria-pressed="'+selected.includes(v)+'"></button>'
+ }
+ if(profile){
+ let p=['','左侧','右侧'][side];
+ for(let [t,x,y,w,h] of [['头部',129,51,74,80],['颈部',138,103,57,23],['肩部',144,139,58,46],['胸部',99,169,31,82],['上臂',146,188,51,49],['肘部',151,224,43,23],['前臂',141,259,38,46],['手腕',132,291,36,18],['手掌',126,319,38,38],['腹部',95,247,38,76],['臀部',168,310,38,48],['大腿',139,369,75,59],['膝部',133,418,67,36],['小腿',149,488,56,104],['脚踝',145,550,46,20],['足部',122,577,86,32]])spot(t,x,y,w,h,p)
+ }else{
+ spot('头部',125,35,62,67);spot('颈部',125,81,53,22);spot(rear?'背部':'胸部',125,129,83,74);spot(rear?'腰部':'腹部',125,204,85,74);spot(rear?'臀部':'髋部',125,261,105,39);
+ for(let l of [true,false]){
+ let p=l===rear?'左侧':'右侧';
+ for(let [t,x,y,w,h] of [['肩部',70,101,37,25],['上臂',62,134,31,41],['肘部',53,165,34,20],['前臂',43,197,34,44],['手腕',32,227,32,17],[rear?'手背':'手掌',24,245,36,18],['手指',20,266,37,24],['大腿',96,315,49,68],['膝部',98,366,43,32],['小腿',98,425,43,84],['脚踝',96,478,39,22],['足部',92,505,48,30]])spot(t,l?x:250-x,y,w,h,p)
+ }
+ }
+ let opts=(arr,key,i)=>arr.map((v,j)=>groupBtn(key,j,v,j===i)).join('');
+ let linkCC=ver=>link('CC BY-SA '+ver,'https://creativecommons.org/licenses/by-sa/'+ver+'/');
+ let upper=['肩部','上臂','肘部','前臂','手腕','手掌','手背','手指'];
+ pop('按身体部位查','<div class="skBox skBody"><div><div class="skRow">'+opts(['正面','背面','侧面'],'face',face)+'</div><div class="skFigure f'+face+'"><img alt="身体区域参考图" src="'+(profile?'side':'fb')+'.webp">'+zones+'</div></div><div><p>点图或选下方部位，可多选。左右以图中人物为准。仅标记范围，不提供进针定位。</p><div class="skRow">'+opts(['不限侧别','左侧','右侧'],'side',side)+'</div><div class="skRow"><b>上肢</b>'+choices(upper,'part')+'</div><details><summary>头颈、躯干与下肢</summary><div class="skRow">'+choices(known.filter(x=>!upper.includes(x)),'part')+'</div></details><div class="skRow"><b>细分</b>'+choices(['内侧','外侧','靠近手腕','靠近肘关节','中间','整条前臂'],'partMore')+'</div><div class="skRow"><b>感觉</b>'+choices(['疼痛','酸痛','麻木','牵拉痛','红肿'],'partMore')+'</div><div class="skRow skSelection">'+(selected.length?selected.map(v=>groupBtn('region',v,v+' ×',true)).join(''):'尚未选择范围')+'</div><div class="skRow">'+groupBtn('regions','','查找资料',true)+groupBtn('clearParts','','重选')+'</div><details><summary>图源与许可</summary>'+link('S.raeder、Uwe Thormann','https://commons.wikimedia.org/wiki/File:Human_body_schemes.png')+' · '+linkCC('4.0')+'<br>'+link('Nanoxyde','https://commons.wikimedia.org/wiki/File:Human_body_front_and_side.svg')+' · '+linkCC('3.0')+'。转换 WebP 格式并裁切视窗，图片沿用各自许可。区域用语参考 '+link('OpenStax 解剖学','https://openstax.org/books/anatomy-and-physiology/pages/1-6-anatomical-terminology')+'。</details></div></div>')
+}
+function atlas(i=0,code=''){
+ let t=tracks[i],p=t.terms.find(p=>p.code===code)||t.terms[0];
+ pop('经络与穴位索引','<div class="skBox"><p>按经脉和标准编号浏览常用穴名。此处按编号排列，连线不代表体表循行。定位与图示请核对 WHO 原版图谱。</p><div class="skRow">'+tracks.map((c,j)=>groupBtn('channel',j,c.name,j===i)).join('')+'</div><h3>'+t.name+'</h3><div class="skRow skChain">'+t.terms.map(x=>groupBtn('point',x.code,x.title+' '+x.code,x===p)).join('')+'</div><div class="skAnalysis"><h3>'+p.title+' · '+p.code+'</h3>'+p.channel+'　/　'+p.part+'　'+link('WHO 标准定位图谱 ↗',who+'#search='+p.code)+'<p>打开图谱后检索编号 '+p.code+'。穴名与区域供查阅，请勿自行针刺。</p><div class="skRow">'+groupBtn('lookup',p.title,'查「'+p.title+'」原文',true)+groupBtn('lookup',p.channel,'查经脉循行')+'</div></div></div>')
+}
+function pairInfo(d){
+ let list=files.get(d.id)||[],f=list.find(x=>x.key===d.file);
+ if(!f)return {};
+ let ix=list.findIndex(x=>/^(audio|video)/.test(x.file.type)&&stem(x)===stem(f));
+ let page=Array.from({length:film[d.id]?.[1]||0},(_,i)=>i).find(i=>get('track-'+d.id+'-'+i,null)===d.file);
+ return {ix,page}
+}
+function context(d,span=4){
+ let arr=lines[d.key],lo=Math.max(0,d.line-span),hi=Math.min(arr.length,d.line+span+1),{ix,page}=d.file?pairInfo(d):{},url=d.book!=null?canonURL(d.book)+'#L'+(d.line+1):d.path?encodeURI(ghDoc(d.path)):'';
+ let hits=results.find(r=>r.d===d)?.hits||[],timed=d.time!=null;
+ pop(e(d.name),'<div class="skBox skReader"><div class="skMeta">'+e(provenance(d))+'　'+(url?link('核对来源 ↗',url):'本机导入')+'</div><div class="skRow">'+(timed?(ix>=0||page!=null?groupBtn('playcue',d.uid,'播放此句 · '+clock(d.time),true):'未绑定同名本机媒体或课程集数，仅显示字幕'):d.source===2||d.book!=null||d.path?groupBtn('video',d.id,'打开相关课程 · 未逐句对时'):'')+(d.path?groupBtn('readall',d.uid,'阅读整篇'):'')+(d.id===2?link('香港浸会大学 · 药用植物图库 ↗','https://sys01.lib.hkbu.edu.hk/cmed/mpid/'):'')+'</div><p class="skCaution">仅供文献学习。古籍转录与整理稿可能有错漏，不可据此自行用药或针刺。</p>'+
+ arr.slice(lo,hi).map((s,j)=>s.trim()?'<p '+(lo+j===d.line?'id="skHit"':'')+'><small>'+(lo+j+1)+'</small> '+marked(s,hits)+'</p>':'').join('')+
+ '<div class="skRow">'+(lo||hi<arr.length?groupBtn('expand',d.uid+':'+(span+12),'展开更多上下文'):'')+groupBtn('bookstart',d.uid,'从头阅读')+'</div></div>');
+ $('#skHit')?.scrollIntoView({block:'center'})
+}
+function readPage(d,start){
+ let arr=lines[d.key],size=50;
+ pop(e(d.name),'<div class="skBox skReader"><div class="skMeta">'+e(sourceLabel(d))+' · 原文件行 '+(start+1)+' – '+Math.min(start+size,arr.length)+'</div>'+arr.slice(start,start+size).map(s=>s.trim()?'<p>'+marked(s,currentA.terms)+'</p>':'').join('')+'<div class="skRow">'+(start?groupBtn('readpg',d.uid+':'+(start-size),'上一页'):'')+groupBtn('open',d.uid,'回到匹配段落')+(start+size<arr.length?groupBtn('readpg',d.uid+':'+(start+size),'下一页'):'')+'</div></div>')
+}
+function openResult(d){
+ if(d.quiz!=null){if(dialog.open)dialog.close();return exam.fromSearch([d.quiz])}
+ if(d.key)return context(d);
+ if(d.point)return atlas(d.point.track,d.point.code);
+ if(d.track!=null)return atlas(d.track);
+ if(d.chapter!=null)return openText(d.name,d.path,results.find(r=>r.d===d)?.hits[0]||'');
+ show(d.id,d.row!=null?(d.id===19?d.row:0):undefined,d.row)
+}
+
+function follow(s){
+ s=s.trim();if(!s)return;
+ let f={'课程':6,'医案':5,'方剂':3,'原文':7,'练习':8}[s],raw=state.raw;
+ run(f?raw:raw+' '+s,{filter:f||analyze(s).intent[0]||0,context:raw});$('#skQuery').scrollIntoView({block:'center'})
+}
+function speak(input){
+ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Rec)return say('此浏览器不支持语音识别，可使用键盘听写');
+ if(!confirm('语音可能由浏览器发送给其识别服务。避免说出姓名等身份信息。是否开始听写？'))return;
+ try{let m=new Rec();m.lang='zh-CN';m.onresult=ev=>{input.value=ev.results[0][0].transcript.slice(0,240);input.focus();input.dispatchEvent(new Event('input'))};m.onerror=()=>say('未能听写，请检查麦克风或改用文字');m.start();say('请说出检索内容')}catch{say('语音服务暂不可用')}
+}
+function updateHist(){
+ let el=$('#skHistory');if(!el)return;let was=el.querySelector('details')?.open;el.innerHTML=historyBox();el.querySelector('details').open=was
+}
+async function click(ev){
+ const b=ev.target.closest('[data-sk]');
+ if(!ev.target.closest('.skInput,#form')||b)document.querySelectorAll('.skSuggest').forEach(el=>el.hidden=true);
+ if(!b)return;
+ const k=b.dataset.sk,v=b.dataset.v||'',i=+v,d=idx[i],input=$('#skQuery'),saved=get('lookupPins',[]);
+ if(k==='mic')return speak(b.closest('#form')?q:input);
+ if(k==='submit')return run(input.value);
+ if(k==='reset'){run('');input.focus();return}
+ if(k==='pick'||k==='lookup'){if(dialog.open)dialog.close();start(v);return}
+ if(k==='body'){selected=[];face=side=0;return showBody()}
+ if(k==='regions'){
+ if(!selected.length)return;dialog.close();return start(selected.join(' '))
+ }
+ if(['face','side','region','part','partMore','clearParts'].includes(k)){
+ let scroll=dialog.scrollTop;
+ if(k==='face')face=i;else if(k==='side')side=i;else if(k==='clearParts')selected=[];else{
+ let word=(k==='part'?['','左侧','右侧'][side]:'')+v;
+ selected=selected.includes(word)?selected.filter(x=>x!==word):[...selected,word]
+ }
+ showBody();dialog.scrollTop=scroll;return
+ }
+ if(k==='channel'||k==='atlas')return atlas(i);
+ if(k==='point')return atlas(points.find(p=>p.code===v).track,v);
+ if(k==='add'){let s=state.raw;return run(s.includes(v)?s.replace(v,''):s+' '+v)}
+ if(k==='follow')return follow(v);
+ if(k==='tie')return run(state.raw+' '+v,{context:state.raw,tie:v});
+ if(k==='next')return follow($('#skNext').value);
+ if(k==='skip'){state.skip=true;paint();$('#skList').scrollIntoView({block:'start'});return}
+ if(k==='retry')return run(state.raw,{restore:true});
+ if(k==='save'){
+ if(!input.value.trim())return say('请输入要收藏的问题');
+ let x={query:input.value.trim(),order:state.order,filter:state.filter,tie:state.tie};
+ say(put('lookupPins',[x,...saved.filter(p=>p.query!==x.query||p.filter!==x.filter)])?'已收藏在本机':'未能保存');updateHist()
+ }
+ if(k==='remember'||k==='clear'||k==='unpin'){
+ let ok=k==='remember'?put('lookupRemember',!get('lookupRemember',false)):k==='clear'?put('lookupLog',[]):put('lookupPins',saved.filter((_,j)=>j!==i));if(!ok)say('未能保存');updateHist()
+ }
+ if(k==='recent')return resume(historyLog[i]);
+ if(k==='saved')return run(saved[i].query,saved[i]);
+ if(k==='open')return openResult(d);
+ if(k==='expand'||k==='readpg'){let [id,n]=v.split(':').map(Number);return k==='expand'?context(idx[id],n):readPage(idx[id],n)}
+ if(k==='bookstart')return readPage(d,0);
+ if(k==='video')return show(i);
+ if(k==='readall')return openText(d.name,d.path);
+ if(k==='clip'||k==='playcue'){
+ let {ix,page}=pairInfo(d);
+ if(k==='clip'){
+ if(page==null){let pins=get('lookupClips',[]);if(put('lookupClips',[{file:d.file,t:d.time,name:d.name},...pins.filter(x=>x.file!==d.file||x.t!==d.time)])){say('已存至搜索收藏');updateHist()}else say('未能保存');return}
+ notes.unshift({id:d.id,page,doc:0,t:d.time,text:d.text,date:stamp()});return say(put('notes',notes)?'已存至我的笔记':'未能持久保存')
+ }
+ if(ix>=0){
+ show(d.id);await localFile(ix,false);let m=$('#play video, #play audio');if(!m)return;
+ const jump=()=>{m.currentTime=d.time;m.play().catch(()=>{})};
+ if(m.readyState)jump();else m.addEventListener('loadedmetadata',jump,{once:true})
+ }else if(page!=null)show(d.id,page,0,d.time);
+ return
+ }
+ if(k==='savedcue'){await localSubs();let x=get('lookupClips',[])[i],cue=idx.find(t=>t.file===x.file&&t.time===x.t&&files.get(t.id)?.some(f=>f.key===t.file));if(cue)return context(cue);say('本机未找到原字幕')}
+ if(k==='delcue'){put('lookupClips',get('lookupClips',[]).filter((_,j)=>j!==i));updateHist()}
+ if(k==='filter'||k==='more'||k==='compare'){
+ if(k==='filter'){state.filter=i;state.max=14}
+ if(k==='more')state.max+=14;
+ if(k==='compare'){
+ if(state.compare.includes(i))state.compare=state.compare.filter(n=>n!==i);
+ else if(state.compare.length<2)state.compare.push(i);else return say('请先取消一条对比')
+ }
+ let scroll=$('.skTabs').scrollLeft;listing();$('.skTabs').scrollLeft=scroll;
+ if(k==='compare'&&state.compare.length===2)compare();
+ }
+ if(k==='pair')compare()
+}
+function compare(){
+ if(state.compare.length!==2)return say('请先选中两条资料');
+ pop('对照阅读','<div class="skBox"><p>对照来源与原文，仅供学习，请勿自行针刺或配药。</p><div class="skPair">'+state.compare.map(i=>{
+ let d=idx[i],h=results.find(r=>r.d===d)?.hits||[];
+ return '<section><div class="skMeta">'+e(provenance(d))+'</div><h3>'+marked(d.name,h)+'</h3><p>'+marked(d.key?lines[d.key].slice(Math.max(0,d.line-2),d.line+3).join('\n'):d.text,h)+'</p>'+groupBtn('open',i,'打开资料')+'</section>'
+ }).join('')+'</div></div>')
+}
+if(document.getElementById){
+ q.insertAdjacentHTML('afterend',mic);wireSuggest(q,$('#skSuggest'));document.addEventListener('click',click)
+}
+return {mount,start,init,analyze,rank,suggest,classics,idx,points,rememberChapter,localSubs}
+})();
 displayPrefs();
 
 setTheme();
