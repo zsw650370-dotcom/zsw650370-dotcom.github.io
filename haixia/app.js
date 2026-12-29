@@ -15,7 +15,7 @@ if(!s.dvd&&!film[s.id])a.push(icon('text',17)+s.rows.length+' 篇资料');if(fil
 if(tab===2&&s.books.length>1)a.push('另 '+(s.books.length-1)+' 部');
 if(files.get(s.id)?.length)a.push('本地 '+files.get(s.id).length);
 return a.map(x=>'<span>'+x+'</span>').join('')}
-function card(s){return '<article class="card"><div class="art"><img src="art'+s.id+'.webp?v=6" alt="" width="620" height="310" loading="'+(s.id<5?'eager':'lazy')+'" decoding="async"><span class="tag g'+s.group+'">'+s.group+'</span></div><div class="body"><div class="line"><button class="title" data-id="'+s.id+'">'+s.title+'</button>'+bookmark(s.id)+'</div><p class="summary">'+s.caption+'</p><div class="meta">'+info(s)+'</div></div></article>'}
+function card(s){return '<article class="card"><div class="art"><img src="art'+s.id+'.webp?v=8" alt="" width="600" height="300" loading="'+(s.id<5?'eager':'lazy')+'" decoding="async"><span class="tag g'+s.group+'">'+s.group+'</span></div><div class="body"><div class="line"><button class="title" data-id="'+s.id+'">'+s.title+'</button>'+bookmark(s.id)+'</div><p class="summary">'+s.caption+'</p><div class="meta">'+info(s)+'</div></div></article>'}
 function matching(){
 const terms=q.value.toLowerCase().trim().split(/\s+/);
 return subjects.filter(s=>(!group||s.group===groups[group])&&[true,!!film[s.id],!!s.books.length||s.id===7||s.id===17,!s.dvd&&!([17,19].includes(s.id)),favs.has(s.id),[14,20].includes(s.id)][tab]&&terms.every(k=>[s.title,s.group,s.caption,s.keys,s.note,s.dvd?'dvd 视频 光碟 字幕':'文章',...s.rows.flat(),...s.books.flat(),...s.refs.map(r=>src[r][0]),...(files.get(s.id)||[]).map(f=>f.name)].join(' ').toLowerCase().includes(k)))}
@@ -50,7 +50,7 @@ const s=current=subjects.find(s=>s.id===id);
 let a='<h3>'+(s.dvd?'影碟目录':'资料目录')+'</h3>'+rows(s.rows),b=s.books.length?'<h3>书籍与讲义</h3>'+rows(s.books):'';
 pop(s.title,'<div id="study"></div>'+exam.quick(id)+'<h3>版本与出处</h3><p>'+evidence(s)+'</p><div class="note">'+s.group+'　/　'+s.caption+'</div><p>'+s.note+'</p>'+(tab===2?b+a:a+b)+'<h3>参考来源</h3>'+refs(s.refs)+'<div class="filebar"><h3>我的本地资料</h3><button class="primary" id="pick">'+icon('plus',16)+'添加文件</button></div><input hidden id="file" type="file" accept="video/*,audio/*,application/pdf,.pdf,.vtt,.srt,.txt" multiple><div class="note">可同时添加视频、音频、PDF 和同名 SRT、VTT 或 TXT 字幕。副本仅保存在当前浏览器，清除网站数据会移除副本。无法持久保存时，临时文件只在本次打开页面期间可用。请保留原件，添加文件不代表通过原版鉴定。</div><div id="flist"></div><div id="play"></div><div id="fmsg" role="status"></div>',s);
 stage(s,atPage,docNumber,position);fileList();$('#pick').onclick=()=>$('#file').click();$('#file').onchange=addFiles}
-function about(){current=null;pop('关于海厦书阁','<p>这是个人整理的倪海厦学术资料索引。界面使用简体中文，外部链接保留汉唐网站的繁体原文。专题封面为专门生成的现代宋式家居场景，仅作视觉导览，不能用作原版鉴别或教学图示。</p><h3>收录范围</h3><p>人纪五门主课按发行说明共 47 张 DVD。天纪各专题共用一套 24 张 DVD。赠片、课内片段和地纪行记分别列出，尚未核实的分碟内容保留待核标记。</p><h3>如何核对原版</h3><p>课程使用平台外链播放器，文字由资料发布方提供。网络版本、分段、字幕和后期整理稿均未逐一比对原盘。本站插图为新绘示意图。原站目录只能证明发行信息。判定一份文件是否完整、未经删改，还需核对来源、盘面、章节、时长、版权页及可信原件。</p><h3>资料使用</h3><p>收藏和本地资料保存在当前浏览器。历史记录仅供文献研究，不能作为自行施针、用药或诊疗的依据。部分旧网页可能加载较慢或失效。</p><h3>原站索引</h3>'+refs(['r','t','di','rights']))}
+function about(){current=null;pop('关于海厦书阁','<p>这是个人整理的倪海厦学术资料索引。界面使用简体中文，外部链接保留汉唐网站的繁体原文。专题封面为专门生成的宋式极简剪影，仅作视觉导览，不能用作原版鉴别或教学图示。</p><h3>收录范围</h3><p>人纪五门主课按发行说明共 47 张 DVD。天纪各专题共用一套 24 张 DVD。赠片、课内片段和地纪行记分别列出，尚未核实的分碟内容保留待核标记。</p><h3>如何核对原版</h3><p>课程使用平台外链播放器，文字由资料发布方提供。网络版本、分段、字幕和后期整理稿均未逐一比对原盘。本站插图为新绘示意图。原站目录只能证明发行信息。判定一份文件是否完整、未经删改，还需核对来源、盘面、章节、时长、版权页及可信原件。</p><h3>资料使用</h3><p>收藏和本地资料保存在当前浏览器。历史记录仅供文献研究，不能作为自行施针、用药或诊疗的依据。部分旧网页可能加载较慢或失效。</p><h3>原站索引</h3>'+refs(['r','t','di','rights']))}
 function stopPlay(){let media=$('#play video, #play audio');if(media){media.pause();media.remember?.()}let p=$('#play');if(p)p.replaceChildren();if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null}
 dialog.onclose=()=>{stopPlay();resetLayout();$('#inside').replaceChildren();current=null;if(tab===7||tab===0)draw()};
 dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
@@ -579,8 +579,8 @@ const ribbon=()=>'<div class="eribbon">'+['测评大厅','学科进度','错题�
 const pin=id=>act('star:'+id,starred(id)?'★ 已收藏':'☆ 收藏','elink');
 const number=n=>String(n).padStart(2,'0');
 function tower(level){
- const center=[598,539,469,409,351,296,240,185,135],width=[137,132,119,108,98,98,85,75,69];
- return '<div class="spire" role="group" aria-label="点选九层楼阁查看要求"><img src="spire.webp" alt="九层藏书阁，已点亮 '+level+' 层" width="1254" height="1254" fetchpriority="high">'+center.map((y,i)=>'<button class="storey '+(level>i?'lit ':'')+(level===i+1?'now':'')+'" aria-label="第'+(i+1)+'层 '+ranks[i]+'，查看要求" title="'+ranks[i]+'" data-ex="level:'+(i+1)+'" style="--hit:'+(100*y/690)+'%;--windows:'+(100*width[i]/690)+'%"><i></i><b>'+'一二三四五六七八九'[i]+'</b></button>').join('')+'</div>'
+ const center=[1036,934,833,734,637,542,448,356,265],width=[122,120,117,115,112,108,104,98,89];
+ return '<div class="spire" role="group" aria-label="点选九层楼阁查看要求"><img src="spire.webp?v=8" alt="九层藏书阁，已点亮 '+level+' 层" width="1254" height="1254" fetchpriority="high">'+center.map((y,i)=>'<button class="storey '+(level>i?'lit ':'')+(level===i+1?'now':'')+'" aria-label="第'+(i+1)+'层 '+ranks[i]+'，查看要求" title="'+ranks[i]+'" data-ex="level:'+(i+1)+'" style="--hit:'+(100*y/1254)+'%;--windows:'+(100*width[i]/1254)+'%"><i></i><b>'+'一二三四五六七八九'[i]+'</b></button>').join('')+'</div>'
 }
 function floorDetails(i){
  const desc=['认识基本概念，能指出术语所属的学科。','能分辨常用术语并说出它们的基本含义。','能读懂单章的核心观点及前后关系。','掌握学科框架，能将章节放回原来的体系。','能比较多篇讲义，分清概念之间的联系和差异。','能应用读过的材料分析新问题。','能对读经典、讲义与注解，独立核对原文。','能跨学科归纳材料，说明结论的证据和边界。','在多个方向持续稳定地掌握站内研习内容。'];
