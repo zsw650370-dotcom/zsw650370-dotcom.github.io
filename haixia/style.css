@@ -780,3 +780,13 @@ body #form .vMic,.vMic{background:transparent;color:var(--green);padding:0;width
 .skSuggest:not([hidden]){padding:6px}body #form .skSuggest button,.scholar .skSuggest button{font-size:.83rem;padding:6px}
 .skInput .skSuggest{right:-70px}#form .vMic{width:28px}.humble{flex-wrap:wrap;gap:10px}
 }
+
+.skFigure.f2 img{filter:invert(1) contrast(1.5)}
+.skTop{margin-bottom:0}.skGraph h4{margin:13px 0 4px;color:var(--green)}
+.skSuggest .skWarn{grid-column:1/-1;margin:0;padding:7px;white-space:normal}
+.skRoute{border-top:1px solid var(--line);padding:15px 0}.skRoute p{font:1.08rem/1.95 var(--serif)}
+.skEdge{display:grid;grid-template-columns:minmax(85px,1fr) 3fr auto auto auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:7px 0}
+.skEdge button{color:var(--green);font-size:.88rem;border:1px solid var(--line);padding:7px;border-radius:5px}
+.skEdge b{color:var(--ink)}.skEdge span{font-size:.8rem}
+.skDirect a{font-size:.88rem}
+@media(max-width:760px){.skTools{display:grid;grid-template-columns:1fr 1fr}.skEdge{grid-template-columns:1fr 1fr 1fr}.skEdge span{grid-column:span 2}.skTop{margin:0}.skBar{margin-top:7px}.skTools button{min-height:42px}}

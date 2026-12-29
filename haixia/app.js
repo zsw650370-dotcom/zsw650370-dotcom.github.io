@@ -1018,7 +1018,7 @@ const roman=vocab.map(v=>{const a=Array.from(v,x=>pin[x]||x);return [v,a.join(''
 function pins(s,partial=false){let k=s.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\s'’]/g,'');return /^[a-z]{2,}$/.test(k)?roman.filter(([v,p,b])=>partial?p.startsWith(k)||b.startsWith(k):p===k||b===k).map(r=>r[0]):[]}
 const baseTerms=['针灸','穴位','医案','方剂','中药','课程','夜间','饭后','内侧','外侧'];
 const classes=[/经络|经脉|循行|经筋/,/穴位|针灸|取穴|穴道|扎针|哪个穴|什么穴/,/汤药|药方|方剂|方子|经方|喝什么汤|什么药|处方|汤剂/,/药材|本草|中药|性味|归经/,/医案|个案|病例|案例|跟诊|病案/,/视频|哪.{0,3}[课讲集]|讲过|课程|字幕|录像/,/经典|古籍|原文|哪本书|书里/,/考题|测试|练习|测评/];
-const risk=/呼吸困难|喘不上气|喘不过气|胸痛|胸口.{0,3}[痛疼]|胸部.{0,3}[痛疼]|昏迷|意识不清|叫不醒|口角歪斜|突然.{0,7}(无力|麻木|说不清|说不出|剧烈头痛)|大出血|吐血|呕血|严重过敏|剧烈腹痛|停止呼吸|胸闷.{0,6}气短|半边身子.{0,2}(没劲|动不了)/;
+const risk=/喘不动|胸口压榨|胸口发紧|神志不清|嘴歪|口齿不清|说话含糊|突然.{0,6}(晕倒|看不见|说话不清)|半身不遂|失去意识|呼吸困难|喘不上气|喘不过气|胸痛|胸口.{0,3}[痛疼]|胸部.{0,3}[痛疼]|昏迷|意识不清|叫不醒|口角歪斜|突然.{0,7}(无力|麻木|说不清|说不出|剧烈头痛)|大出血|吐血|呕血|严重过敏|剧烈腹痛|停止呼吸|胸闷.{0,6}气短|半边身子.{0,2}(没劲|动不了)/;
 function analyze(raw){
  const s=norm(raw).slice(0,240).trim(),pys=pins(s),negative=[],groups=[],intent=[],body=[],detail=[],changes=[];
  const mentions=points.find(t=>t.code.toLowerCase()===s);
@@ -1053,7 +1053,7 @@ function analyze(raw){
 function nearby(s){let a=norm(s);if(a.length<2||a.length>8)return [];return vocab.filter(t=>{if(t===a||Math.abs(t.length-a.length)>1)return false;let i=0,j=0,n=0;while(i<a.length&&j<t.length){if(a[i]===t[j]){i++;j++;continue}if(++n>1)return false;if(a.length>=t.length)i++;if(a.length<=t.length)j++}return n+a.length-i+t.length-j===1}).slice(0,7)}
 function suggest(s){
  const k=norm(s.trim());if(!k)return hot;
- const a=analyze(s),area=a.body[0],items=vocab.filter(t=>t.includes(k));
+ const a=analyze(s);if(a.urgent)return [];const area=a.body[0],items=vocab.filter(t=>t.includes(k));
  return unique([...(area?[area+'内侧疼痛',area+'外侧疼痛',area+'肌肉酸痛',area+'经络循行',area+'穴位分布',area+'相关医案',area+'相关课程']:[]),...pins(s),...pins(s,true),...items,...a.groups.map(a=>a[0]),...nearby(k)]).filter(t=>t!==s).slice(0,8)
 }
 const hot=['足三里','桂枝汤','黄芪','小臂内侧的筋疼','睡不着还口干','饭后腹胀打嗝','肩膀抬起来疼','伤寒论'];
@@ -1068,7 +1068,7 @@ function add(o){
  if(o.id===2||/药性|本草|药材/.test(test))kind.push(4);
  if(/治验|医案|案例|病案|跟诊|患者|诊疗日记/.test(test))kind.push(5);
  if(o.source===2||o.source===6||o.course&&film[o.id])kind.push(6);
- if(o.path||o.book!=null)kind.push(7);
+ if(o.book!=null||o.path&&o.source!==2)kind.push(7);
  idx.push({...o,txt,nameN:name,kind:unique(kind),uid:idx.length})
 }
 function init(){
@@ -1117,12 +1117,24 @@ function rank(a){
  if(phrase.length>1&&full.includes(phrase))score+=24;
  if(a.intent.some(k=>d.kind.includes(k)))score+=13;if(d.kind.includes(5)&&a.intent.includes(5))score+=13;
  if(d.source===1||d.source===2)score+=3;
+ if(a.groups.length>1&&hits.length>1){
+ let positions=hits.map(t=>d.txt.indexOf(t)).filter(i=>i>=0);
+ if(positions.length>1)score+=Math.max(0,14-(Math.max(...positions)-Math.min(...positions))*.25)
+ }
+ if(a.body.includes("前臂")&&a.terms.includes('内侧')&&/臂内|臂之内|内侧前臂|前臂内|小臂内/.test(d.txt))score+=16;
+ if(a.body.includes("前臂")&&a.terms.includes('外侧')&&/臂外|臂之外|外侧前臂|前臂外|小臂外/.test(d.txt))score+=16;
+ if(a.body.length&&a.terms.includes('疼痛')&&/臂.{0,5}[疼痛]|[疼痛].{0,4}臂/.test(d.txt)&&a.body.includes('前臂'))score+=12;
  if(d.point&&a.body.length&&!a.terms.includes(d.nameN))score-=7;
  if(ok===groups.length)score+=8;if(a.groups.length>1)score+=ok*6;if(d.course&&a.terms.includes(d.nameN))score+=32;
+ if(d.source===1&&d.book===2&&a.terms.some(t=>t.length>1&&d.txt.startsWith(t)))score+=24;
  if(d.quiz!=null&&!a.intent.includes(8))score-=7;
  found.push({d,score,hits:unique(hits),ok})
  }
- return found.sort((x,y)=>y.score-x.score||y.ok-x.ok||x.d.uid-y.d.uid)
+ const seen=new Set();
+ return found.sort((x,y)=>y.score-x.score||y.ok-x.ok||x.d.uid-y.d.uid).filter(({d})=>{
+ if(!d.key)return true;
+ let key=d.key+':'+d.line;if(seen.has(key))return false;seen.add(key);return true
+ })
 }
 
 let prepared=false,classicJob,netJob,corpusCount=0,transCount=0,offline=0,failed=[],localCount=0;
@@ -1171,12 +1183,52 @@ function marked(s,hits=[]){
  let t='',n=0;for(let [l,r] of ms.sort((x,y)=>x[0]-y[0]||y[1]-x[1]))if(l>=n){t+=e(s.slice(n,l))+'<mark>'+e(s.slice(l,r))+'</mark>';n=r}
  return t+e(s.slice(n))
 }
-const cut=(s,hits,n=122)=>{let a=norm(s),i=hits.map(h=>a.indexOf(h)).filter(v=>v>=0).sort((a,b)=>a-b)[0]||0,start=Math.max(0,i-30);return (start?'…':'')+s.slice(start,start+n)+(s.length>start+n?'…':'')};
+const cut=(s,hits,n=122)=>{let a=norm(s),i=hits.map(h=>a.indexOf(h)).find(v=>v>=0)||0,start=Math.max(0,Math.min(i-30,s.length-n));return (start?'…':'')+s.slice(start,start+n)+(s.length>start+n?'…':'')};
 let state={raw:'',filter:0,order:0,max:14,compare:[],choices:[],context:'',seen:[],skip:false},serial=0,results=[],currentA={terms:[]},view=[],lastBase='',selected=[],face=0,side=0;
 const groupBtn=(action,value,label,on=false)=>'<button type="button" data-sk="'+action+'" data-v="'+e(String(value))+'" aria-pressed="'+on+'">'+e(label)+'</button>';
 const chip=(s,on=false)=>groupBtn('pick',s,s,on);
 const choices=(a,act='pick')=>a.map(t=>groupBtn(act,t,t)).join('');
 const mic='<button type="button" data-sk="mic" class="vMic" aria-label="语音搜索" title="语音搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="20" height="20"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>';
+function route(i){
+ const key=i<12?'c1':'c0',rows=lines[key];if(!rows)return '';
+ let line=i<12?342+i*4:rows.findIndex(x=>x.trim().startsWith(i===12?'督脉者，起于少腹':'任脉起于中极'));
+ const d=idx.find(x=>x.key===key&&x.line===line);if(!d)return '';
+ let passage=rows[line].trim();
+ if(i<12&&!passage.includes('之脉，起于'))return '';
+ return '<section class="skRoute"><b>循行原文 · '+books[d.book]+' · 第 '+(line+1)+' 行</b><p>'+marked(passage,pointNames.filter(n=>passage.includes(n)))+'</p><div class="skRow">'+groupBtn('open',d.uid,'对读原文')+link('核对转录本 ↗',canonURL(d.book)+'#L'+(line+1))+'</div></section>'
+}
+function related(a){
+ const nodes=new Map();
+ const picks=results.filter(({d})=>d.key&&d.source!==6).slice(0,65);
+ for(let {d} of picks){
+ let groups=[['经脉',tracks.filter(t=>d.txt.includes(t.name)).map(t=>t.name)],['穴名',pointNames.filter(t=>d.txt.includes(t))],['方名',forms.filter(t=>d.txt.includes(t))],['本草',herbNames.filter(t=>d.txt.includes(t))]];
+ for(let [label,arr] of groups)for(let v of arr){
+ if(v.length<2||a.terms.includes(v)||a.excludes.includes(v))continue;
+ if(!nodes.has(v))nodes.set(v,{label,term:v,doc:d,n:0});nodes.get(v).n++
+ }
+ }
+ let rows=Array.from(nodes.values()).sort((x,y)=>y.n-x.n);
+ if(!rows.length)return '';
+ return '<details class="skGraph"><summary>知识关联 · 查看同段出现的词条与出处</summary><p>从前 '+picks.length+' 条正文中提取词名。共现只表示同段提及，不能据此推断用药或选穴。</p>'+['经脉','穴名','方名','本草'].map(label=>{
+ let items=rows.filter(x=>x.label===label).slice(0,4);
+ if(!items.length)return '';
+ return '<h4>'+label+'</h4>'+items.map(({term,doc,n})=>'<div class="skEdge"><b>'+e(term)+'</b><span>'+e(doc.name)+' · 第 '+(doc.line+1)+' 行</span>'+groupBtn('open',doc.uid,'读出处')+groupBtn('tie',term,'同查 '+n+' 段')+groupBtn('pick',term,'查词')+'</div>').join('')
+ }).join('')+'</details>'
+}
+function feature(a){
+ let key=a.groups.map(g=>g[0]).find(t=>forms.includes(t)||herbNames.includes(t)||pointNames.includes(t)||tracks.some(x=>x.name===t));
+ if(!key||a.sensitive||a.negative.length||a.tie)return '';
+ let pt=points.find(p=>p.title===key),tr=tracks.findIndex(t=>t.name===key);
+ if(pt||tr>=0){
+ return '<div class="skRow skDirect">'+(pt?groupBtn('point',pt.code,pt.channel+' · '+pt.title+' '+pt.code+' · 查看循行与图谱'):groupBtn('channel',tr,'查阅'+key+'循行原文和穴名'))+'</div>'
+ }
+ let formula=forms.includes(key),proof=results.find(({d})=>formula?[3,4].includes(d.book)&&d.txt.includes(key)&&(/主之|方[一二三四五六七八九十]|汤方|散方|丸方/.test(d.txt)):d.book===2&&d.txt.startsWith(key));
+ if(!proof)return '';
+ let d=proof.d;
+ return '<div class="skRow skDirect">'+groupBtn('open',d.uid,'查「'+key+'」'+(formula?'方证':'本草')+'原文 · '+books[d.book]+' 第 '+(d.line+1)+' 行')+(formula?'':link('香港浸会大学 · 药用植物图库 ↗','https://sys01.lib.hkbu.edu.hk/cmed/mpid/'))+'</div>'
+}
+function warning(){return '<div class="skWarn" role="alert"><h3>请先确认安全</h3>若这些情况正在发生，请立即联系当地急救服务，不要等待检索或自行针刺、服药。 '+link('急症警示依据 · MedlinePlus',safety)+'</div>'}
+
 function historyBox(){
  const log=get('lookupLog',[]),saved=get('lookupPins',[]),enabled=get('lookupRemember',false);
  return '<details class="skHistory"><summary>搜索收藏与历史</summary><div class="skRow">'+groupBtn('remember','',enabled?'已开启历史 · 点击关闭':'历史已关闭 · 点击开启',enabled)+groupBtn('clear','','清空搜索历史')+'</div><p>历史默认关闭。开启后会在此浏览器保存问题，包括症状描述。主动收藏的条件单独保存。</p><b>收藏条件</b><div class="skRow">'+(saved.map((o,i)=>groupBtn('saved',i,o.query+' · '+sections[o.filter])+groupBtn('unpin',i,'移除')).join('')||'还没有收藏')+'</div><b>本机字幕书签</b><div class="skRow">'+get('lookupClips',[]).map((x,i)=>groupBtn('savedcue',i,x.name+' · '+clock(x.t))+groupBtn('delcue',i,'移除')).join('')+'</div><b>最近搜索</b><div class="skRow">'+choices(log)+'</div><b>最近浏览</b><div class="skRow">'+historyLog.slice(0,5).map((x,i)=>groupBtn('recent',i,labelOf(x))).join('')+'</div></details>'
@@ -1184,7 +1236,7 @@ function historyBox(){
 function wireSuggest(input,box){
  if(!input||!box)return;
  let composing=false;
- const fill=()=>{let s=input.value.trim();if(composing)return;let a=s?suggest(s):hot;box.hidden=!a.length;
+ const fill=()=>{let s=input.value.trim();if(composing)return;if(s&&analyze(s).urgent){box.hidden=false;box.innerHTML=warning();return}let a=s?suggest(s):hot;box.hidden=!a.length;
  box.innerHTML='<small>'+(s?'联想检索':'常用检索')+'</small>'+choices(a)};
  input.addEventListener('compositionstart',()=>composing=true);
  input.addEventListener('compositionend',()=>{composing=false;fill()});
@@ -1203,7 +1255,7 @@ function mount(){
  if(q.value.trim())run(q.value,{restore:q.value===state.raw});else empty();
 }
 function empty(){
- $('#skOut').innerHTML='<div class="skIntro"><h3>常用学习词条</h3><div class="skRow">'+choices(hot)+'</div><p>支持简繁体、别名、全拼与首字母。可输入“胃痛但没有反酸”排除无关内容。</p><h3>浏览馆藏</h3><div class="skRow">'+['经络','穴位','方剂','本草','医案','视频','原文','练习'].map(v=>chip(v)).join('')+'</div></div>'+coverage()
+ $('#skOut').innerHTML='<div class="skIntro"><h3>常用学习词条</h3><div class="skRow">'+choices(hot)+'</div><p>支持简繁体、别名、全拼与首字母。可输入“胃痛但没有反酸”排除无关内容。对比两首方剂时，先将一条原文加入对比，再搜索另一首方剂。</p><h3>浏览馆藏</h3><div class="skRow">'+['经络','穴位','方剂','本草','医案','视频','原文','练习'].map(v=>chip(v)).join('')+'</div></div>'+coverage()
 }
 function coverage(){return '<details class="skCover"><summary>检索范围 · 24 个专题 / 744 篇章节目录 / 270 道练习</summary><p>古籍正文 '+corpusCount+' / 6　·　课程整理稿 '+transCount+' / 6　·　本机字幕 '+localCount+' 份　·　已打开的分章正文 '+offline+' 篇</p><p>六种古籍来自殆知阁电子转录本，按原文件行号定位，保留校注及可能的识别误差。网络整理稿按需下载，本机匹配。外站医案和未读取的章节仅检索目录，不能据此确认内容。</p><p>搜索词不随请求发给资料站。外部链接和语音服务另受提供方规则约束。原版已核验、自动转写或 AI 归纳须有证据才标示。</p></details>'}
 function start(s,opt={}){
@@ -1212,12 +1264,12 @@ function start(s,opt={}){
 }
 async function run(raw,opt={}){
  const n=++serial,s=raw.trim().slice(0,240);
- if(!opt.restore){state.tie=opt.tie;state.filter=opt.filter||0;state.order=opt.order||0;state.choices=[];state.context=opt.context||'';state.skip=false;state.compare=[]}
+ if(!opt.restore){state.tie=opt.tie;state.filter=opt.filter||0;state.order=opt.order||0;state.choices=[];state.context=opt.context||'';state.skip=false;if(!s)state.compare=[];else state.compare=state.compare.filter(id=>!idx[id].file||files.get(idx[id].id)?.some(f=>f.key===idx[id].file))}
  state.max=14;state.raw=s;q.value=s;$('#skQuery').value=s;$('#word').value=s;listChapters();
  $('.skInput .skSuggest').hidden=true;
- if(!s){empty();return}
+ if(!s){currentA={terms:[]};results=[];empty();return}
  const a=currentA=analyze(s);a.tie=state.tie;
- if(a.urgent){results=[];paint();return}
+ if(a.urgent){state.compare=[];results=[];paint();return}
  if(get('lookupRemember',false)&&!opt.restore){put('lookupLog',unique([s,...get('lookupLog',[])]).slice(0,20));$('#skHistory').innerHTML=historyBox()}
  const out=$('#skOut');out.innerHTML='<p class="skLoading" role="status">正在查阅目录、古籍与本机字幕…</p>';
  await Promise.all([classics(),localSubs()]);
@@ -1244,7 +1296,7 @@ function lineTag(d){return d.time!=null?clock(d.time):d.line!=null?'第 '+(d.lin
 function provenance(d){return [sourceLabel(d),lineTag(d)].filter(Boolean).join('　·　')}
 function promptCard(r,a){
  const {d,hits,ok}=r;
- const mid=d.key?lines[d.key][d.line]:d.text;
+ 
  const caution=a.sensitive&&/(针.{0,6}寸|刺.{0,5}分|[一二三四五六七八九十百\d]+[两钱克枚升]|服.{0,3}[剂次])/u.test(d.text);
  return '<article class="skResult"><div class="skMeta">'+e(provenance(d))+(ok<a.groups.length&&!a.onlyType?'　·　部分匹配':'')+'</div><button class="skTitle" data-sk="open" data-v="'+d.uid+'">'+marked(d.name,hits)+'</button><p>'+(caution?'原文含针法或用量，点开查看历史上下文。':marked(cut(d.text,hits),hits))+'</p><div class="skActions"><span>'+e(hits.length?'匹配 '+hits.join('、'):'分类浏览')+'</span>'+groupBtn('compare',d.uid,state.compare.includes(d.uid)?'取消对比':'加入对比',state.compare.includes(d.uid))+(d.time!=null?groupBtn('clip',d.uid,'存为时间书签'):'')+groupBtn('open',d.uid,d.quiz!=null?'练习此题':d.point?'查标准':d.track!=null?'看经络':d.course&&film[d.id]?'打开课程':'查看上下文')+'</div></article>'
 }
@@ -1256,24 +1308,24 @@ function listing(){
  if(state.order===2)view.sort((x,y)=>(x.d.kind[0]||9)-(y.d.kind[0]||9)||y.score-x.score);
  let panel=$('#skList');if(!panel)return;
  let counts=sections.map((_,i)=>results.filter(x=>!i||x.d.kind.includes(i)).length);
- panel.innerHTML='<div class="skTabs">'+sections.map((v,i)=>groupBtn('filter',i,v+' '+counts[i],state.filter===i)).join('')+'</div><div class="skSort">'+pickList(['相关度优先','来源可信度优先','资料类型'],state.order,'skOrder','排序方式')+groupBtn('pair','','对比 '+state.compare.length+' / 2')+'</div>'+(!view.length?'<p class="skEmpty">暂未找到可靠出处。试试以下词语，或放宽筛选条件。</p><div class="skRow">'+choices(unique([...nearby(a.s),...a.terms.filter(t=>t.length>1&&t!==a.s),...hot]).slice(0,7))+'</div>':view.slice(0,state.max).map(r=>promptCard(r,a)).join(''))+(view.length>state.max?'<button class="more" data-sk="more">再看 14 条</button>':'');
+ panel.innerHTML='<div class="skTabs">'+sections.map((v,i)=>groupBtn('filter',i,v+' '+counts[i],state.filter===i)).join('')+'</div><div class="skSort">'+pickList(['相关度优先','来源可信度优先','资料类型'],state.order,'skOrder','排序方式')+groupBtn('pair','','对比 '+state.compare.length+' / 2')+'</div>'+(state.compare.length?'<div class="skRow skPinned">对比栏 · 可继续搜其他词 '+state.compare.map(id=>groupBtn('compare',id,idx[id].name+' ×',true)).join('')+'</div>':'')+(!view.length?'<p class="skEmpty">暂未找到可靠出处。试试以下词语，或放宽筛选条件。</p><div class="skRow">'+choices(unique([...nearby(a.s),...a.terms.filter(t=>t.length>1&&t!==a.s),...hot]).slice(0,7))+'</div>':view.slice(0,state.max).map(r=>promptCard(r,a)).join(''))+(view.length>state.max?'<button class="more" data-sk="more">再看 14 条</button>':'');
  $('#skOrder').onchange=ev=>{state.order=+ev.target.value;listing()}
 }
 function paint(){
  if(tab!==6||!$('#skOut'))return;
  const a=currentA;
- if(a.urgent){$('#skOut').innerHTML='<div class="skWarn" role="alert"><h3>请先确认安全</h3>若这些情况正在发生，请立即联系当地急救服务，不要等待检索或自行针刺、服药。 '+link('急症警示依据 · MedlinePlus',safety)+'</div>';return}
- const terms=unique([...a.groups.map(g=>g[0]),...a.detail]);
- const ties=unique(results.slice(0,38).flatMap(({d})=>[...(d.point?[d.point.channel]:[]),...tracks.filter(t=>d.txt.includes(t.name)).map(t=>t.name),...pointNames.filter(v=>d.txt.includes(v)),...forms.filter(v=>d.txt.includes(v)),...herbNames.filter(v=>d.txt.includes(v))])).filter(t=>!a.terms.includes(t)&&!a.excludes.includes(t)).slice(0,9);
+ if(a.urgent){$('#skOut').innerHTML=warning();return}
+ const terms=unique([...a.groups.map(g=>g[0]),...a.detail]).filter(x=>!a.intent.some(i=>sections[i]===x));
+
  const focus=a.groups.filter(g=>g.length>1).map(g=>g.slice(0,6).join(' / ')).join('　·　');
  const exact=results.filter(r=>r.ok===a.groups.length).length;
- $('#skOut').innerHTML='<div class="skAnalysis"><div class="skMeta">检索理解'+(state.context?' · 已沿用上次问题':'')+'</div><div class="skRow">'+terms.map(t=>'<b>'+e(t)+'</b>').join('')+a.intent.map(i=>'<em>'+sections[i]+'</em>').join('')+a.negative.map(t=>'<em>排除 '+e(t)+'</em>').join('')+'</div>'+
+ $('#skOut').innerHTML='<div class="skAnalysis"><div class="skMeta">检索理解'+(state.context?' · 已沿用上次问题':'')+'</div><div class="skRow">'+terms.map(t=>'<b>'+e(t)+'</b>').join('')+(state.tie?'<em>同段含 '+e(state.tie)+'</em>':'')+a.intent.map(i=>'<em>'+sections[i]+'</em>').join('')+a.negative.map(t=>'<em>排除 '+e(t)+'</em>').join('')+'</div>'+
  (a.pys.length?'<div class="skRow">拼音候选 '+choices(a.pys)+'</div>':'')+(a.changes.length?'<p>已规范为 '+e(a.s)+'</p>':'')+
  (focus?'<details><summary>查看同义词与古籍近义表达</summary>'+e(focus)+'</details>':'')+
  ((a.sensitive||a.intent.some(i=>i>=2&&i<=4)||forms.some(f=>a.s.includes(f))||a.pys.length)?'<p class="skCaution">'+(a.s.includes('筋')?'“筋”是口语描述，无法据此确定具体组织。':'')+'相关段落只供对读，匹配度不表示诊断概率。请勿照文自行针刺或用药。</p>':'')+'</div>'+
- refine(a)+'<div class="skRow skFollow">'+groupBtn('follow','课程','相关课程')+groupBtn('follow','医案','类似医案')+groupBtn('follow','方剂','相关方剂')+groupBtn('follow','原文','对照原文')+groupBtn('follow','练习','课后练习')+'</div>'+
+ feature(a)+refine(a)+'<div class="skRow skFollow">'+groupBtn('follow','课程','相关课程')+groupBtn('follow','医案','类似医案')+groupBtn('follow','方剂','相关方剂')+groupBtn('follow','原文','对照原文')+groupBtn('follow','练习','课后练习')+'</div>'+
  '<div class="skContinue"><input id="skNext" maxlength="100" aria-label="继续追问" placeholder="接着问，例如：伤寒论里有吗？"><button data-sk="next">追问</button></div>'+
- (ties.length?'<details class="skGraph"><summary>知识关联 · 展开同段词条</summary><p>仅表示资料中共同出现。选择词条可以回查关联段落。</p><div class="skRow">'+choices(ties,'tie')+'</div></details>':'')+
+ related(a)+
  '<div class="skCounts" role="status">'+(a.onlyType?'分类浏览':exact?'匹配全部词组 '+exact+' 条':'尚无完整匹配，以下为相关线索')+'　·　古籍 '+corpusCount+'/6　·　课程文稿 '+transCount+'/6 <span id="skNet">'+(failed.length?'部分文稿未加载':'')+'</span>'+(failed.length?groupBtn('retry','','重试'):'')+'</div><div id="skList"></div>'+coverage();
  $('#skNext').onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing)follow(ev.target.value)};
  listing()
@@ -1305,9 +1357,10 @@ function showBody(){
  let upper=['肩部','上臂','肘部','前臂','手腕','手掌','手背','手指'];
  pop('按身体部位查','<div class="skBox skBody"><div><div class="skRow">'+opts(['正面','背面','侧面'],'face',face)+'</div><div class="skFigure f'+face+'"><img alt="身体区域参考图" src="'+(profile?'side':'fb')+'.webp">'+zones+'</div></div><div><p>点图或选下方部位，可多选。左右以图中人物为准。仅标记范围，不提供进针定位。</p><div class="skRow">'+opts(['不限侧别','左侧','右侧'],'side',side)+'</div><div class="skRow"><b>上肢</b>'+choices(upper,'part')+'</div><details><summary>头颈、躯干与下肢</summary><div class="skRow">'+choices(known.filter(x=>!upper.includes(x)),'part')+'</div></details><div class="skRow"><b>细分</b>'+choices(['内侧','外侧','靠近手腕','靠近肘关节','中间','整条前臂'],'partMore')+'</div><div class="skRow"><b>感觉</b>'+choices(['疼痛','酸痛','麻木','牵拉痛','红肿'],'partMore')+'</div><div class="skRow skSelection">'+(selected.length?selected.map(v=>groupBtn('region',v,v+' ×',true)).join(''):'尚未选择范围')+'</div><div class="skRow">'+groupBtn('regions','','查找资料',true)+groupBtn('clearParts','','重选')+'</div><details><summary>图源与许可</summary>'+link('S.raeder、Uwe Thormann','https://commons.wikimedia.org/wiki/File:Human_body_schemes.png')+' · '+linkCC('4.0')+'<br>'+link('Nanoxyde','https://commons.wikimedia.org/wiki/File:Human_body_front_and_side.svg')+' · '+linkCC('3.0')+'。转换 WebP 格式并裁切视窗，图片沿用各自许可。区域用语参考 '+link('OpenStax 解剖学','https://openstax.org/books/anatomy-and-physiology/pages/1-6-anatomical-terminology')+'。</details></div></div>')
 }
-function atlas(i=0,code=''){
+async function atlas(i=0,code=''){
+ await classics();
  let t=tracks[i],p=t.terms.find(p=>p.code===code)||t.terms[0];
- pop('经络与穴位索引','<div class="skBox"><p>按经脉和标准编号浏览常用穴名。此处按编号排列，连线不代表体表循行。定位与图示请核对 WHO 原版图谱。</p><div class="skRow">'+tracks.map((c,j)=>groupBtn('channel',j,c.name,j===i)).join('')+'</div><h3>'+t.name+'</h3><div class="skRow skChain">'+t.terms.map(x=>groupBtn('point',x.code,x.title+' '+x.code,x===p)).join('')+'</div><div class="skAnalysis"><h3>'+p.title+' · '+p.code+'</h3>'+p.channel+'　/　'+p.part+'　'+link('WHO 标准定位图谱 ↗',who+'#search='+p.code)+'<p>打开图谱后检索编号 '+p.code+'。穴名与区域供查阅，请勿自行针刺。</p><div class="skRow">'+groupBtn('lookup',p.title,'查「'+p.title+'」原文',true)+groupBtn('lookup',p.channel,'查经脉循行')+'</div></div></div>')
+ pop('经络与穴位索引','<div class="skBox"><p>按经脉和标准编号浏览常用穴名。此处按编号排列，连线不代表体表循行。定位与图示请核对 WHO 原版图谱。</p><div class="skRow">'+tracks.map((c,j)=>groupBtn('channel',j,c.name,j===i)).join('')+'</div><h3>'+t.name+'</h3><div class="skRow skChain">'+t.terms.map(x=>groupBtn('point',x.code,x.title+' '+x.code,x===p)).join('')+'</div><div class="skAnalysis"><h3>'+p.title+' · '+p.code+'</h3>'+p.channel+'　/　'+p.part+'　'+link('WHO 标准定位图谱 ↗',who+'#search='+p.code)+'<p>打开图谱后检索编号 '+p.code+'。穴名与区域供查阅，请勿自行针刺。</p><div class="skRow">'+groupBtn('lookup',p.title,'查「'+p.title+'」原文',true)+groupBtn('lookup',p.channel,'检索全馆')+'</div></div>'+route(i)+'</div>')
 }
 function pairInfo(d){
  let list=files.get(d.id)||[],f=list.find(x=>x.key===d.file);
@@ -1358,7 +1411,7 @@ async function click(ev){
  const k=b.dataset.sk,v=b.dataset.v||'',i=+v,d=idx[i],input=$('#skQuery'),saved=get('lookupPins',[]);
  if(k==='mic')return speak(b.closest('#form')?q:input);
  if(k==='submit')return run(input.value);
- if(k==='reset'){run('');input.focus();return}
+ if(k==='reset'){run('');input.focus();$('.skInput .skSuggest').hidden=true;return}
  if(k==='pick'||k==='lookup'){if(dialog.open)dialog.close();start(v);return}
  if(k==='body'){selected=[];face=side=0;return showBody()}
  if(k==='regions'){
@@ -1376,7 +1429,7 @@ async function click(ev){
  if(k==='point')return atlas(points.find(p=>p.code===v).track,v);
  if(k==='add'){let s=state.raw;return run(s.includes(v)?s.replace(v,''):s+' '+v)}
  if(k==='follow')return follow(v);
- if(k==='tie')return run(state.raw+' '+v,{context:state.raw,tie:v});
+ if(k==='tie')return run(state.raw,{context:state.raw,tie:v});
  if(k==='next')return follow($('#skNext').value);
  if(k==='skip'){state.skip=true;paint();$('#skList').scrollIntoView({block:'start'});return}
  if(k==='retry')return run(state.raw,{restore:true});
