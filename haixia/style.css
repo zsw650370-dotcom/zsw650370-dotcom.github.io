@@ -915,3 +915,20 @@ body[data-front="yes"] .hero h1{font-size:clamp(3.6rem,5.9vw,6rem);letter-spacin
 }
 #journey{position:relative;width:100%;overflow:auto;margin:12px auto;min-height:170px}
 #journey iframe.yyRead{position:absolute;left:0;top:0;border:0;margin:0;width:1650px;height:1100px;max-width:none;transform-origin:top left}
+
+/* Numbered sources and oral history */
+.ysIndex{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:14px 0}
+.ysIndex.ysTopics{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.ysTopics button{text-align:left;line-height:1.65}
+.ysIndex button{margin:0;min-height:46px;font-variant-numeric:tabular-nums}
+.ysIndex [hidden],.ySection[hidden]{display:none!important}
+#ysFind{width:100%;border:1px solid var(--line);background:var(--panel);padding:14px;border-radius:6px;font:inherit;color:var(--ink)}
+.ysGap{display:grid;grid-template-columns:minmax(120px,19%) 1fr;gap:18px;border-top:1px solid var(--line);padding:12px 0;align-items:center;line-height:1.9;font-size:15px}
+#ysFilm{display:block;max-height:49vh;width:100%;aspect-ratio:16/9;background:#15241f;border-radius:8px}
+#yyLines .active{color:var(--red);font-weight:600;border-left:3px solid var(--red)}
+#yyLines .yReading{overflow:auto;max-height:34vh}
+@media(max-width:540px){.ysGap{grid-template-columns:1fr;justify-items:start;gap:5px}.ysIndex{gap:6px;grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}}
+#ysFilm{height:auto;min-height:0}
+.ysIndex button{border:1px solid var(--line);border-radius:6px;color:var(--green);font:inherit;line-height:1.6;background:var(--panel);text-align:center}
+.ysTopics button{text-align:left;padding:10px 14px}
+.ysIndex button:hover,.ysIndex button[aria-pressed=true]{background:var(--soft);border-color:var(--green)}

@@ -13,7 +13,7 @@ async function checks(){
  assert.equal(qs.size,1444)
  assert(vault.delta('四两','五两').every(x=>x.includes('mark')))
  console.log('records',vault.recs.length)
- assert.equal(vault.recs.length,84);assert.equal(vault.streaming.length,13)
+ assert.equal(vault.recs.length,109);assert.equal(vault.streaming.length,13)
  assert.equal(new Set(vault.chapterMap.map(c=>c.url)).size,259)
  for(let c of vault.chapterMap){assert(!/[?<>&]/.test(c.t));assert(c.url.endsWith('1101-'+c.slug+'.html'));assert(c.group>=0&&c.group<=12)}
  assert.equal(new Set(vault.chapterMap.map(c=>c.group)).size,13)
@@ -24,6 +24,21 @@ async function checks(){
  assert(vault.cross(scholar.analyze('李可手稿'),[]).includes('医话医案'))
  assert(vault.cross(scholar.analyze('倪海厦金匮'),[]).includes('金匱'))
  for(let r of vault.recs)assert.equal(new URL(r.url).protocol,'https:')
+ assert.equal(new Set(vault.reports.map(r=>r.url)).size,135);
+ assert.equal(new Set(vault.interviews.map(r=>r.url)).size,86);
+ assert.deepEqual([0,1,2].map(g=>vault.interviews.filter(x=>x.group===g).length),[49,31,6]);
+ assert.deepEqual([0,1,2,3].map(g=>vault.reports.filter(x=>x.group===g).length),[45,43,17,30]);
+ assert(vault.reports[9].url.endsWith('/clinictraning10.htm')&&vault.reports[33].url.endsWith('/clinictraing34.htm')&&vault.reports[92].url.includes('english/en_Articles/'))
+ assert.equal(vault.reels.reduce((s,r)=>s+r.count,0),666);
+ assert(vault.cross(scholar.analyze('周左宇十三鬼穴'),[]).includes('watchQ'))
+ assert(vault.cross(scholar.analyze('倪海厦跟诊93'),[]).includes('学员跟诊心得 · 093'))
+ assert(vault.interviews.every(x=>x.title&&!x.title.includes('undefined')));
+ assert(vault.gaps.every(a=>a.length>=2))
+ for(let [j,arr] of [[false,vault.reports],[true,vault.interviews]])for(let [i,r] of arr.entries()){
+   vault.openChild(i,j);let h=document.querySelector('#inside').innerHTML;
+   assert(h.includes('yBox yyRoom'));assert(h.includes(esc(r.url)));assert(h.includes(esc(r.title)));assert(!h.includes('undefined'))
+ }
+ console.log('PASS 135 reports, 86 interview topics, 666 episode links, 5 gap lists')
  console.log(vault.people.map(([n],i)=>[n,vault.recs.filter(r=>r.m===i).length]))
  assert.equal(new Set(vault.recs.map(r=>r.k)).size,vault.recs.length);
  for(let n of ['倪海厦','李可','周左宇','彭子益','王凤麟']){let s=vault.cross(scholar.analyze(n),[]);assert(s.includes(n)&&s.includes('data-yi="record"'),n)}
@@ -33,7 +48,7 @@ for(let t of tracks){for(let [i,[a,b,,c,d]] of vault.plates[t.code].entries()){a
 for(let n=1;n<=t.terms.length;n++)assert.equal(vault.plates[t.code].filter(([a,b,,c,d])=>n>=a&&n<=b||n>=c&&n<=d).length,1,t.code+n)}
 
  document.querySelector('#workspace').querySelectorAll=()=>[]
- for(let n of ['sources','pengtoc','masters','ni','li','zhou','peng','wang','all','medicine','yi','stats','archive','round','desk','practice','atlas','atlas-LU1','atlas-CV24']){
+ for(let n of ['gaps','reports','interviews','sources','pengtoc','masters','ni','li','zhou','peng','wang','all','medicine','yi','stats','archive','round','desk','practice','atlas','atlas-LU1','atlas-CV24']){
  vault.go(n,true);vault.render();assert(document.querySelector('#workspace').innerHTML.length>150,n)}
  console.log('PASS 5 masters, 14 channels, 361 points, 755 references, 1444 drills, comparison and routes')
 }
