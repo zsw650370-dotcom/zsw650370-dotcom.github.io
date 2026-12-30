@@ -13,7 +13,7 @@ async function checks(){
  assert.equal(qs.size,1444)
  assert(vault.delta('四两','五两').every(x=>x.includes('mark')))
  console.log('records',vault.recs.length)
- assert.equal(vault.recs.length,109);assert.equal(vault.streaming.length,13)
+ assert.equal(vault.recs.length,110);assert.equal(vault.streaming.length,13)
  assert.equal(new Set(vault.chapterMap.map(c=>c.url)).size,259)
  for(let c of vault.chapterMap){assert(!/[?<>&]/.test(c.t));assert(c.url.endsWith('1101-'+c.slug+'.html'));assert(c.group>=0&&c.group<=12)}
  assert.equal(new Set(vault.chapterMap.map(c=>c.group)).size,13)
@@ -25,7 +25,7 @@ async function checks(){
  assert(vault.cross(scholar.analyze('倪海厦金匮'),[]).includes('金匱'))
  for(let r of vault.recs)assert.equal(new URL(r.url).protocol,'https:')
  assert.equal(new Set(vault.reports.map(r=>r.url)).size,135);
- assert.equal(new Set(vault.interviews.map(r=>r.url)).size,86);
+ assert.equal(new Set(vault.interviews.map(r=>r.code)).size,86);
  assert.deepEqual([0,1,2].map(g=>vault.interviews.filter(x=>x.group===g).length),[49,31,6]);
  assert.deepEqual([0,1,2,3].map(g=>vault.reports.filter(x=>x.group===g).length),[45,43,17,30]);
  assert(vault.reports[9].url.endsWith('/clinictraning10.htm')&&vault.reports[33].url.endsWith('/clinictraing34.htm')&&vault.reports[92].url.includes('english/en_Articles/'))
@@ -36,8 +36,18 @@ async function checks(){
  assert(vault.gaps.every(a=>a.length>=2))
  for(let [j,arr] of [[false,vault.reports],[true,vault.interviews]])for(let [i,r] of arr.entries()){
    vault.openChild(i,j);let h=document.querySelector('#inside').innerHTML;
-   assert(h.includes('yBox yyRoom'));assert(h.includes(esc(r.url)));assert(h.includes(esc(r.title)));assert(!h.includes('undefined'))
+   assert(h.includes('yBox yyRoom'));assert(h.includes(esc(r.url))||r.clip&&h.includes(r.clip[1]));assert(h.includes(esc(r.title)));assert(!h.includes('undefined'))
  }
+ assert.equal(vault.reports.filter(r=>r.offline).length,1);
+ assert.equal(vault.replayed.length,49);assert.equal(vault.school.length,10)
+ let clips=[...vault.replayed,...vault.school];assert.equal(new Set(clips.map(x=>x.url)).size,59)
+ assert.equal(clips.reduce((s,x)=>s+x.seconds,0),4352);
+ for(let [i,x] of vault.school.entries()){vault.openChild(i,true,true);assert(document.querySelector('#inside').innerHTML.includes(x.clip[1]))}
+ let peers=vault.chapterMap.filter(c=>c.parallel);
+ assert.equal(new Set(peers.map(x=>x.parallel)).size,255)
+ for(let c of peers){vault.comparePeng(c.i);let s=document.querySelector('#inside').innerHTML;assert(s.includes(c.url)&&s.includes(c.parallel))}
+ assert.deepEqual(vault.chapterMap.filter(c=>c.unclear).map(c=>c.parallel.split('#')[1]),['?t=H2%5B167%5D','?t=H2%5B178%5D'])
+ console.log('PASS 59 external clips & 255 parallel links')
  console.log('PASS 135 reports, 86 interview topics, 666 episode links, 5 gap lists')
  console.log(vault.people.map(([n],i)=>[n,vault.recs.filter(r=>r.m===i).length]))
  assert.equal(new Set(vault.recs.map(r=>r.k)).size,vault.recs.length);

@@ -932,3 +932,9 @@ body[data-front="yes"] .hero h1{font-size:clamp(3.6rem,5.9vw,6rem);letter-spacin
 .ysIndex button{border:1px solid var(--line);border-radius:6px;color:var(--green);font:inherit;line-height:1.6;background:var(--panel);text-align:center}
 .ysTopics button{text-align:left;padding:10px 14px}
 .ysIndex button:hover,.ysIndex button[aria-pressed=true]{background:var(--soft);border-color:var(--green)}
+.ysCompare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ysCompare>div{min-width:0}
+dialog:has(.ysCompare){width:min(96vw,1480px);max-width:96vw}
+.ysOnly{display:flex!important;align-items:center;gap:10px!important}
+.ysOnly input{width:20px; height:20px;accent-color:var(--green)}
+@media(max-width:740px){.ysCompare{grid-template-columns:1fr}.ysCompare iframe.yyRead{min-height:260px;height:45vh}}
