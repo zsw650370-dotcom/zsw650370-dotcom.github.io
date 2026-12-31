@@ -7,6 +7,7 @@ on:
       - 'life-stage/**'
       - 'big-mouth-mary/**'
       - 'haixia/**'
+      - 'et5t-3c8f3fbc55/index.html'
   workflow_dispatch:
 permissions:
   contents: read
@@ -1153,6 +1154,11 @@ jobs:
         run: |
           mkdir -p public/haixia
           install -m 0644 haixia/index.html haixia/style.css haixia/app.js haixia/data.js haixia/*.webp haixia/plates-*.json haixia/mark.png haixia/share.png public/haixia/
+      - name: Include temporary ET5T simulation if present
+        run: |
+          if [ -f et5t-3c8f3fbc55/index.html ]; then
+            install -D -m 0644 et5t-3c8f3fbc55/index.html public/et5t-3c8f3fbc55/index.html
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
