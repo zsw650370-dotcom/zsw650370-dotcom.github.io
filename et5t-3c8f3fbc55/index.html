@@ -1,0 +1,369 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#0a1117"><title>ET5T 冠军纪念版 · 悬架模拟</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1117;--deep:#121e28;--fg:#f0f5fa;--sub:#a1b3c2;--line:#283744;--green:#96efae;--blue:#86c5ff;--gold:#ffce86;font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}body{max-width:1100px;margin:auto;padding:env(safe-area-inset-top) 0 32px}header,.row,.group,.play,.control,summary{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding:16px 17px 12px}h1{font-size:1.15rem;letter-spacing:.02em}h1 i{color:var(--green);font-size:1.35rem;margin-right:7px}small,p,footer{font-size:.83rem;color:var(--sub)}h2,summary{font-weight:600;font-size:1rem}button,select,input{font:inherit;color:inherit;margin:0;cursor:pointer;min-width:0;accent-color:var(--green)}button,select{padding:0 12px;background:#1a2a37;border:none;border-radius:10px;min-height:42px;font-size:.9rem;touch-action:manipulation}select{appearance:none;padding-right:29px;background:#1a2a37 url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3 6l5 5 5-5' stroke='%23acc3cf' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") right 9px center no-repeat}
+button[aria-pressed=true],#go{color:#09291a;background:var(--green);font-weight:650}button:active{opacity:.74}button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--green)}
+#stage{background:radial-gradient(ellipse at 52% 50%,#33485b,#13222f 65%,#101b25);border-block:1px solid var(--line);position:relative;overflow:hidden}
+.top{padding:10px 15px 0}.top b{font-size:.88rem;color:#d5e6f3}.group{gap:0;border-radius:10px;overflow:hidden;background:#0c1822}.group button{min-height:35px;padding:0 13px;border-radius:0;background:transparent;font-size:.83rem}.group button[aria-pressed=true]{background:#354958;color:white}
+#space{height:clamp(162px,46vw,302px);position:relative}#space canvas{position:absolute;inset:0;width:100%;height:100%}#car{touch-action:pan-y;cursor:grab}
+#views{display:flex;justify-content:center;gap:4px;margin-bottom:5px}
+#views button{min-height:33px;font-size:.81rem;color:#bdd1df;background:transparent;padding:0 13px}#views button[aria-pressed=true]{color:var(--green);background:#183a37}
+#live{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:9px 0 13px}#live div+div{border-left:1px solid #344656}#live strong{display:block;font-size:1.16rem}#live small{font-size:.78rem}
+.play{padding:10px 14px;background:#101b24;gap:9px}#go{width:61px;padding:0}#restart{font-size:1.32rem;background:transparent;padding:0 4px;min-width:29px}
+input[type=range]{height:36px;width:100%}#scrub{flex:1;width:auto}#clock{font-size:.8rem}#pace{padding:0 22px 0 9px;font-size:.83rem;background-position:right 5px center}
+.pad{padding:14px 16px 0}.modes{margin:10px 0 9px;display:grid;grid-template-columns:1fr 1fr 1.48fr 1fr 1fr;gap:5px}.modes button{padding:0;font-size:.87rem}#tip{font-size:.84rem;min-height:2.9em}#tip b,.accent,#km{color:var(--green)}#km{font-size:1.6rem}#speed{display:block}#quick{display:flex;gap:5px}#quick button{flex:1;padding:0;min-height:36px;font-size:.86rem}.space{margin-top:13px}details{border-top:1px solid var(--line);padding:0 0 4px;margin-top:10px}summary{list-style:none;cursor:pointer;min-height:52px}summary::-webkit-details-marker{display:none}summary:after{content:'＋';color:var(--sub)}details[open] summary:after{content:'−'}summary small{margin-left:auto;font-weight:450}input[type=range]::-webkit-slider-thumb{cursor:grab}.control{display:grid;grid-template-columns:68px 34px 1fr 34px 24px;gap:8px;font-size:.91rem;margin:5px 0}.control button{min-height:36px;padding:0;font-size:1.12rem}.control b{color:var(--green);text-align:right}#warn{color:var(--gold);margin-top:7px}p+p{margin-top:8px}#plot{width:100%;height:147px;display:block;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.83rem}th{color:var(--sub);font-weight:500}td,th{text-align:right;padding:9px 1px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}tr.on{color:var(--green)}td button{min-height:32px;font:inherit;padding:0 7px;color:inherit}#report{font-size:.83rem;white-space:pre-wrap;user-select:text}a{color:var(--green)}footer{padding:14px 16px 0;line-height:1.7}#spec{font-size:.84rem;line-height:1.7}#mass{font-size:.82rem;padding-left:9px;max-width:36vw}#levels{letter-spacing:.09em}.row>small{flex-shrink:0}#road{max-width:44vw}
+@media(min-width:800px){main{display:grid;grid-template-columns:1.3fr 1fr;gap:15px}#stage{border:1px solid var(--line);border-radius:20px}.monitor{position:sticky;top:20px;align-self:start}.pad{padding-top:0}header{padding:24px 14px}#space{height:clamp(260px,29vw,325px)}#tip{min-height:3em}}
+@media(max-width:360px){:root{font-size:14px}.pad,header{padding-inline:11px}.control{gap:4px;grid-template-columns:61px 34px 1fr 34px 20px}.play{gap:5px}#go{width:50px}}
+</style></head><body>
+<header><div><h1><i>ET5T</i>冠军纪念版</h1><small>2025 款 · CDC 悬架模拟</small></div><select id="mass" aria-label="电池版本"><option value="2225">75 kWh</option><option value="2245">100 kWh</option></select></header>
+<main><section class="monitor"><div id="stage">
+<div class="row top"><b id="weight">整备质量</b><div class="group"><button id="white">白模</button><button id="fine">精细</button></div></div>
+<div id="space"><canvas id="floor"></canvas><canvas id="car" aria-label="横向拖动车辆旋转视角"></canvas></div>
+<div id="views"><button>立体</button><button>侧看俯仰</button><button>后看侧倾</button></div>
+<div id="live"><div><small>升沉 mm</small><strong>—</strong></div><div><small>左右侧倾 °</small><strong>—</strong></div><div><small>前后俯仰 °</small><strong>—</strong></div></div>
+<div class="play"><button id="go">播放</button><button id="restart" aria-label="从头回放">↻</button><input type="range" aria-label="回放进度" id="scrub" min="0" step=".01" value="0"><span id="clock"></span><select id="pace" aria-label="回放倍速"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option><option value="2">2×</option></select></div>
+</div></section>
+<section class="pad">
+<div class="row"><h2>悬架预设</h2><small>模拟档位 · 车身动态放大</small></div>
+<div class="modes" id="modes"></div>
+<p id="tip"></p>
+<div class="row space"><div><b id="km">20</b> km/h</div><select id="road" aria-label="测试路况"></select></div>
+<input type="range" aria-label="模拟车速" id="speed" min="10" max="120" step="5" value="20">
+<div id="quick"></div><p id="warn"></p>
+<details><summary>微调阻尼<small id="levels"></small></summary>
+<p>1 弱至 11 强。按下面的顺序显示，和车机档位没有直接换算关系。</p>
+<div id="axes"></div><div class="row"><button id="reset">还原预设</button><button id="copy">复制当前参数</button></div><pre id="report"></pre>
+</details>
+<details open><summary>同路况对比<small id="tested"></small></summary>
+<p>横向比较全程均方根。点模式名看相同时刻，数值越小，该项波动越小。</p>
+<table><thead><tr><th>模式</th><th>侧倾 °</th><th>俯仰 °</th><th>振动 m/s²</th></tr></thead><tbody id="results"></tbody></table>
+<div class="row space"><label for="strength">路面或转弯强度</label><select id="strength"><option value="1">很轻</option><option value="2">偏轻</option><option value="3" selected>中等</option><option value="4">偏强</option><option value="5">很强</option></select></div>
+</details>
+<details id="chart"><summary>响应曲线与余振</summary><p><span class="accent">升沉</span>　<span style="color:var(--blue)">侧倾</span>　<span style="color:var(--gold)">俯仰</span>　各自按峰值归一化</p><canvas id="plot"></canvas><p id="data"></p><p id="delay"></p></details>
+<details id="spec"><summary>车型依据与模拟边界</summary>
+<p>参考 2025 款 ET5T 冠军纪念版。车长宽高 4790 × 1960 × 1499 mm，轴距 2888 mm，前后轮距 1685 mm。75 / 100 kWh 的整备质量分别按 2225 / 2245 kg，不含额外乘员和行李。三维外观按比例简化。</p>
+<p>前后防倾杆直径按 33 / 22 mm。参考公开的抗扭刚度提升 6%，在模型中把防倾耦合系数假设为 15 / 13.2 kN/m 的 1.06 倍。此近似不表示整车侧倾刚度增加 6%，也不表示另外安装了横向减振器。</p>
+<p>七自由度模型计算车身升沉、俯仰、侧倾和四轮垂向运动。每轮非簧载质量假定 50 kg，轮端刚度前后 35 / 37 kN/m，轮胎 240 kN/m。压缩与回弹等效阻尼分别在 1–3.6 和 1.6–5.2 kN·s/m 之间线性取值。固定步长 1/480 秒。</p>
+<p>四套固定预设分别侧重铺装路面、冲击过滤和弯中支撑。烂路稳姿根据电池与速度查表，候选参数在中等连续坑洼下比较侧倾、俯仰与冲击，其他工况沿用该表。不同速度切换模拟方案不代表原厂自动调节。</p>
+<p>直线路段固定 52 m，长弯与变向按假设曲率施加横向加速度。未建模轮胎侧滑、限位、原厂阀系与实时控制，不能判断抓地极限或安全车速。动画对直路与弯道分别放大 3.25 和 2.2 倍，指标为未放大值。</p>
+<p><a href="https://www.nio.com/news/20250525001" rel="noreferrer" target="_blank">蔚来车型发布资料</a>　<a href="https://www.autohome.com.cn/config/spec/73711.html" target="_blank" rel="noreferrer">车型配置</a>　<a href="https://auto.hangzhou.com.cn/news/content/2025-07/07/content_9033394_2.html" target="_blank" rel="noreferrer">冠军版底盘资料</a></p>
+</details></section></main>
+<footer>仅供停车时模拟比较，不控制车辆。请勿将模拟档位直接用于实车。<br><span id="expiry"></span></footer>
+<script>
+'use strict'
+
+const {sin,cos,sqrt,abs,PI,min,max}=Math,cl=(x,l,h)=>max(l,min(h,x)),L=2.888,T=1.685,D=180/PI,rad=.352;
+const names=['平路','连续坑洼','搓板路','减速带','高速弯','连续变向'],modes=['舒适','烂路','烂路稳姿','运动','赛道'];
+function ease(t){return .5-.5*cos(PI*cl(t,0,1))}
+function bump(x,c,b){return abs(x-c)>b?0:.5+.5*cos(PI*(x-c)/b)}
+function road(r,x,s,scale){
+ if(x<0||x>52)return 0;
+ let k=ease(x/3)*ease((52-x)/3)*scale,y=x+s*.46;
+ if(r==1)return k*(.007*sin(2.81*y)+.003*sin(5.4*x+s)+.009*sin(.95*x)+.003*sin(8.3*x+s*2)+.025*bump(x,7.2,.89)-.034*bump(y,14.6,1.06)+.03*bump(x,22.1,1.09)-.027*bump(y,30.3,.78)+.026*bump(y,38.3,1.25)-.026*bump(x,44,.95)-.021*bump(x,47+2*s,.8));
+ if(r==2)return k*(.005*sin(2*PI*x/1.1+s*.5)+.002*sin(4.8*y));
+ if(r==3)return k*.032*(bump(x,9,.74)+bump(x,27,.88)+bump(x,45,.72));
+ return k*(.004*sin(.62*x)+.0018*sin(1.72*y)+.006*bump(x,34,2.5)+.004*bump(x,44,2.4))
+}
+function make(r,s,h=3){
+ let v=s/3.6,k=.4+.2*h,len=r===4?220:r===5?160:52,N=Math.ceil(((len+L)/v+1.5)*480),F=new Float64Array(N*5)
+ for(let n=0;n<N;n++){let x=n*v/480,j=n*5
+ if(r<4){for(let i=0;i<4;i++)F[j+i]=road(r,x-(i>1?L:0),i%2,k)}
+ else F[j+4]=v*v*k*(r==4?(ease((x-18)/24)-ease((x-165)/24))/185:(ease((x-10)/12)-2*ease((x-45)/16)+2*ease((x-86)/16)-ease((x-125)/15))/108)}
+ return {r,v,k,len,N,F}
+}
+const dx=[L/2,L/2,-L/2,-L/2],dz=[T/2,-T/2,T/2,-T/2]
+function run(input,levels,mass,record=true){
+ let {v,F,N,len}=input,ms=mass-200,cm=levels.map((g,i)=>i%2?1600+360*(g-1):1000+260*(g-1)),q=new Float64Array(7),u=new Float64Array(7),a=new Float64Array(7),z=new Float64Array(4),f=[],sum=0,p=0,r=0,pp=0,rr=0,jerk=0,peak=0,j=0,noc=0,load=0,fl=0,time=0
+ for(let n=0;n<N;n++){
+ let A=0,P=0,R=ms*F[n*5+4]*.365
+ for(let i=0;i<4;i++)z[i]=q[0]+dx[i]*q[1]+dz[i]*q[2]-q[i+3]
+ for(let i=0;i<4;i++){
+ let vel=u[0]+dx[i]*u[1]+dz[i]*u[2]-u[i+3],force=-(i<2?35000:37000)*z[i]-cm[(i<2?0:2)+(vel>0?1:0)]*vel-(i<2?15000:13200)*1.06*(z[i]-z[i^1])
+ let staticLoad=mass*9.81/4,tire=max(-staticLoad,240000*(F[n*5+i]-q[i+3]));if(tire<=-staticLoad)noc++
+ load+=(tire/staticLoad)**2
+ A+=force;P+=dx[i]*force;R+=dz[i]*force;a[i+3]=(tire-force)/50
+ }
+ a[0]=A/ms;a[1]=P/(1.825*ms);a[2]=R/(.495*ms)
+ sum+=a[0]**2;p+=q[1]**2;r+=q[2]**2;pp=max(pp,abs(q[1]));rr=max(rr,abs(q[2]));peak=max(peak,abs(a[0]));j+=q[0]**2;jerk+=u[2]**2
+ if(n%8===0&&record)f.push([...q,F[n*5+4],a[0]])
+ for(let i=0;i<7;i++){u[i]+=a[i]/480;q[i]+=u[i]/480}
+ }
+ let decay=[1,2].map(i=>{if(!record)return 0;let e=Math.ceil((len+L)/v*60),pk=max(...f.map(x=>abs(x[i])));if(pk<1e-6)return null;for(let a=f.length-1;a>=e;a--)if(abs(f[a][i])>.1*pk)return a===f.length-1?Infinity:(a+1-e)/60;return 0})
+ return {f,duration:(f.length-1)/60,decay,noc,metric:[sqrt(sum/N),D*sqrt(r/N),D*sqrt(p/N),peak,rr*D,pp*D,sqrt(load/(4*N)),sqrt(j/N)*1e3,D*sqrt(jerk/N)]}
+}
+const sets=[[3,2,3,2],[3,2,1,2],[5,4,7,6],[7,6,7,6],[9,10,11,10]]
+
+function build(detail){
+const hull=[],wheel=[],trig=PI*2,paint=0xb9d7ea,glass=0x23384b,ink=0x1a2532,trim=0x354857,metal=0xc1d3dd,black=0x11171e
+let out=hull
+function face(a,b,c,col,lum=1){
+ let base=detail?col:0xf3f4f6;
+ for(let p of [a,b,c])out.push(p[0],p[1],p[2],...([16,8,0].map((s,i)=>cl(((base>>s)&255)/255*lum*(.98+.01*i),0,1))))
+}
+function quad(a,b,c,d,col,l){face(a,b,c,col,l);face(a,c,d,col,l)}
+function strip(fn,n,col,l){let prev=fn(0);for(let i=1;i<=n;i++){let a=fn(i/n);quad(...prev,a[1],a[0],col,typeof l==='function'?l(i/n):l);prev=a}}
+function box(x,y,z,a,b,c,col,l=1){
+ let p=(i,j,k)=>[x+i*a/2,y+j*b/2,z+k*c/2]
+ for(let i of [-1,1]){
+ quad(p(i,-1,-1),p(i,1,-1),p(i,1,1),p(i,-1,1),col,.74*l)
+ quad(p(-1,i,-1),p(-1,i,1),p(1,i,1),p(1,i,-1),col,(i>0?1:.45)*l)
+ quad(p(-1,-1,i),p(1,-1,i),p(1,1,i),p(-1,1,i),col,.88*l)}
+}
+function profile(x,n){
+ const a=[[-2.395,.74,.84,.82],[-2.33,.882,.94,.97],[-2.23,.935,1,1.08],[-2.02,.961,1.015,1.355],[-1.84,.971,1.01,1.42],[-1.46,.98,.988,1.457],[-.76,.969,.944,1.483],[-.19,.965,.923,1.473],[.14,.962,.915,1.438],[.36,.962,.91,1.362],[.96,.967,.907,.995],[1.1,.971,.901,.931],[1.44,.98,.88,.886],[1.83,.961,.827,.83],[2.13,.899,.746,.751],[2.30,.795,.67,.694],[2.395,.615,.59,.618]]
+ let i=1;while(i<a.length-1&&x>a[i][0])i++
+ let p=a[i-1],q=a[i],u=(x-p[0])/(q[0]-p[0]);return p[n]+(q[n]-p[n])*u
+}
+function cross(x,side){
+ let w=profile(x,1),b=profile(x,2),h=profile(x,3),d=abs(abs(x)-L/2),a=d<.425?.352+sqrt(.425**2-d*d):.163
+ let t=max(a+.003,b-.075),v=min(1,max(0,(h-b)/.26)),roof=w-.17*v-.049;
+ return [[0,.14],[w-.094,.16],[w-.049,.205],[w-.02,.265],[w-.012,.35],[w-.024,.49],[w-.005,t-.085],[w,t],[w-.01,b-.036],[w-.044,b],[w-.062,b+.012],[roof+.031,h-.044*v],[roof,h-.018*v],[roof-.048,h],[0,h+.015]].map(([z,y],j)=>[x,j<8?max(y,a):y,z*side])
+}
+const tones=[.39,.46,.56,.77,.62,.84,1.05,.88,1.09,.67,.96,1,1.07,1.08];
+for(let side of [-1,1]){
+ let old=cross(-2.395,side)
+ for(let i=1;i<=300;i++){
+ let x=-2.395+4.79*i/300,pts=cross(x,side);
+ for(let j=0;j<14;j++){
+ let color=paint,l=tones[j]*(.968+.034*cos(x*3))
+ if(j<3)color=ink; if(j==0&&abs(abs(x)-L/2)<.427)continue
+ if(j===10&&x> -2.15&&x<1.078){
+ let window=x> -1.856&&x<.874&&abs(x-.04)>.049&&abs(x+1.27)>.042
+ color=window?glass:ink;l=detail?.72+.42*(.5+.5*cos(7*x)):.88}
+ if(j===13&&x> -2.165&&x<1.04){color=glass;l=x>.25?1.58-.65*x:x< -1.8?.86:.64}
+ if(j===11&&x> -2.15&&x<1.05)color=ink
+ if(j===12&&x> -1.93&&x<.44)color=metal
+ if(j===8&&x>1.955&&x<2.315)color=0xe4fcff
+ quad(old[j],pts[j],pts[j+1],old[j+1],color,l)
+ }
+ old=pts
+ }
+ for(let end of [-1,1]){
+ let pts=cross(end*2.395,side)
+ for(let i=0;i<13;i++){let a=pts[i],b=pts[i+1];quad(a,b,[b[0],b[1],0],[a[0],a[1],0],i<=3?ink:paint,i<6?.68:.95)}
+ }
+ for(let s of [-1,1]){
+ let x=s*L/2
+ strip(t=>[.400,.426].map(r=>{let a=PI*(1.15*t-.075);return [x+r*cos(a),.352+r*sin(a),side*(profile(x+r*cos(a),1)+.002)]}),46,ink,.92)
+ strip(t=>[.53,.943].map(z=>[x+.411*cos(t*PI),.352+.411*sin(t*PI),z*side]),36,black,.28)
+ }
+ box(-1.065,.867,.96*side,.149,.018,.023,trim)
+ box(.161,.81,.96*side,.151,.018,.024,trim)
+ box(.715,.982,1.022*side,.19,.09,.193,ink)
+ box(.717,1.018,1.024*side,.176,.044,.182,paint)
+ box(.707,.95,.932*side,.05,.074,.15,trim)
+}
+for(let s of [-1,1]){
+ function nose(z,y){return [2.399,y,s*z]}
+ quad(nose(.55,.205),nose(.483,.354),nose(0,.376),nose(0,.205),black,.84)
+ quad(nose(.57,.209),nose(.536,.235),nose(0,.226),nose(0,.205),trim)
+ quad(nose(.525,.503),nose(.60,.516),nose(.614,.399),nose(.54,.401),ink)
+ strip(t=>{let x=2.022+t*.369,z=profile(x,1),y=profile(x,2);return [[x,y+.006,(z-.04)*s],[x,y-.046,(z-.003)*s]]},18,ink)
+ strip(t=>{let x=2.053+t*.34,z=profile(x,1),y=profile(x,2);return [[x,y+.012,(z-.044)*s],[x,y-.011,(z-.02)*s]]},18,0xf3ffff)
+ strip(t=>{let x=2.205+t*.163,z=profile(x,1);return [[x,.49,z*s],[x,.372,(z-.006)*s]]},12,ink)
+ strip(t=>{let x=2.224+t*.141,z=profile(x,1);return [[x,.472,(z+.004)*s],[x,.446,(z+.004)*s]]},12,0xc8e1ff)
+ strip(t=>{let x=-2.395+.46*t,z=profile(x,1);return [[x,.821+.055*t,(z+.002)*s],[x,.765+.105*t,(z+.002)*s]]},26,0xec3844)
+ for(let x of [-.967,.04,.889]){
+ strip(t=>{let a=x+(x<0?-.029:x>.5?.009:.028)*t,y=.28+t*(profile(a,2)-.28),w=profile(a,1),z=w-(y<.45?.013:y<.64?.016:y>.888?0:.002);return [[a,y,z*s],[a+.009,y,z*s]]},30,0x657889)
+ }
+ strip(t=>{let x=-1.84+2.15*t,y=profile(x,3)+.011;return [[x,y,.639*s],[x,y,.669*s]]},54,metal)
+}
+box(.206,1.474,0,.171,.048,.213,ink)
+box(-1.99,1.404,0,.234,.034,1.59,trim)
+box(-2.399,.796,0,.009,.06,1.48,0xe33138)
+box(-2.405,.805,0,.009,.016,1.478,0xff8d83)
+for(let x of [-2.405,2.405])box(x,.353,0,.015,.119,.42,ink)
+box(2.402,.55,0,.009,.038,.07,metal)
+
+for(let x of [-1.444,1.444])for(let s of [-1,1])box(x-.164,.352,s*(.8425+.123),.06,.178,.002,0x49f688)
+out=wheel
+function ring(r,t,z,h,color,sh=1){
+ strip(u=>[[r,z],[t,h]].map(([d,b])=>[d*cos(u*trig),d*sin(u*trig),b]),64,color,u=>sh*(1+(.12*sin(trig*u))))
+}
+ring(.35155,.35155,-.106,.106,black,.6)
+ring(.35155,.332,.106,.1225,ink,.7)
+ring(.332,.254,.1225,.12,black,.69)
+ring(.254,.242,.12,.124,metal,.88)
+ring(.242,0,.119,.119,ink,.51)
+ring(.217,0,.12,.12,trim)
+ring(.17,.157,.122,.122,metal,.55)
+for(let i=0;i<10;i++){
+ let a=Math.floor(i/2)*PI/2.5+(i%2)*.41,pt=(r,b,z=.125)=>[r*cos(a+b),r*sin(a+b),z]
+ quad(pt(.045,-.26),pt(.234,.01),pt(.234,.21),pt(.046,.24),metal,i%2?.68:1)
+ quad(pt(.074,-.08,.126),pt(.23,.126,.126),pt(.23,.205,.126),pt(.092,.15,.126),ink,.94)
+}
+ring(.061,0,.127,.127,trim);ring(.041,0,.129,.129,metal)
+
+return {hull,wheel}
+}
+
+const $=id=>document.getElementById(id),car=$('car'),bg=$('floor'),ctx=bg.getContext('2d'),gl=car.getContext('webgl',{alpha:true,antialias:true})
+let yaw=.49,detail=true,w,h,dpr,buffer,program,mesh
+function init(){
+ if(!gl)return
+ program=gl.createProgram()
+ function shader(type,code){let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s)}
+ shader(gl.VERTEX_SHADER,'attribute vec3 p,c; varying vec3 col;uniform mat4 m; void main(){col=c;gl_Position=m*vec4(p,1.);}')
+ shader(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 col; void main(){gl_FragColor=vec4(col,1.);}')
+ gl.linkProgram(program);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
+ buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+ for(let i=0;i<2;i++){let id=gl.getAttribLocation(program,i?'c':'p');gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,3,gl.FLOAT,false,24,i*12)}
+}
+function refreshMesh(){
+ mesh=build(detail)
+ if(gl)gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.hull.concat(mesh.wheel)),gl.STATIC_DRAW)
+}
+function size(){
+ w=car.clientWidth;h=car.clientHeight;dpr=min(devicePixelRatio||1,2)
+ for(let el of [car,bg]){el.width=w*dpr;el.height=h*dpr}
+ ctx.setTransform(dpr,0,0,dpr,0,0)
+ if(gl)gl.viewport(0,0,car.width,car.height)
+}
+const fallback=document.createElement('canvas')
+function render(q,x,env){
+ let C=cos(yaw),S=sin(yaw),ang=.145+.09*abs(S),scale=min(w*.91/(abs(C)*4.79+abs(S)*1.96+.19),h*.79/(1.55+ang*(abs(S)*4.79+abs(C)*1.96))),lift=env.r>=4?2.2:3.25
+ function view(x,y,z){let d=x*S+z*C;return [w/2+scale*(x*C-z*S),h*.496+scale*(d*sin(ang)-(y-.75)*cos(ang)),d*cos(ang)+(y-.75)*sin(ang)]}
+ ctx.clearRect(0,0,w,h)
+ function line(arr,c,l=1){ctx.strokeStyle=c;ctx.lineWidth=l;ctx.beginPath();for(let a of arr)ctx.lineTo(a[0],a[1]);ctx.stroke()}
+ for(let j=-10;j<=10;j++)line([view(-12,0,j*.58),view(12,0,j*.58)],'#9acfff15')
+ for(let j=-14;j<=14;j++){let xx=j*.72-x%.72;line([view(xx,0,-8),view(xx,0,8)],'#9acfff15')}
+ ctx.save();ctx.translate(w/2,h*.496+.75*scale*cos(ang));ctx.scale((2.56*abs(C)+1.23*abs(S))*scale,(.35+.29*abs(S))*scale)
+ let g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#000b');g.addColorStop(.75,'#0006');g.addColorStop(1,'#0000');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ for(let sign of [-1,1]){
+ let a=[];for(let i=-130;i<=130;i++){let b=i*.042;a.push(view(b,env.r>3?0:road(env.r,x+b-L/2,sign===1?0:1,env.k)*lift,sign*T/2))}
+ line(a,sign===1?'#6cdcd9a8':'#98b8cf6b',1.25)
+ }
+ if(gl)gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ let zbuf,img,fc,sc
+ if(!gl){sc=min(1,415/w);fallback.width=Math.ceil(w*sc);fallback.height=Math.ceil(h*sc);fc=fallback.getContext('2d');img=fc.createImageData(fallback.width,fallback.height);zbuf=new Float32Array(fallback.width*fallback.height).fill(-1e3)}
+ function draw(wheel,transform){
+ let o=transform(0,0,0),a=transform(1,0,0),b=transform(0,1,0),c=transform(0,0,1)
+ for(let u of [a,b,c])for(let j=0;j<3;j++)u[j]-=o[j]
+ if(gl){
+ let matrix=[];for(let v of [a,b,c,o]){let origin=v===o;matrix.push(v[0]*2/w-(origin?1:0),(origin?1:0)-v[1]*2/h,-v[2]/9,origin?1:0)}
+ gl.uniformMatrix4fv(gl.getUniformLocation(program,'m'),false,matrix)
+ gl.drawArrays(gl.TRIANGLES,wheel?mesh.hull.length/6:0,(wheel?mesh.wheel:mesh.hull).length/6);return
+ }
+ let data=wheel?mesh.wheel:mesh.hull,W=fallback.width,H=fallback.height
+ function pt(i){let x=data[i],y=data[i+1],z=data[i+2];return [sc*(o[0]+x*a[0]+y*b[0]+z*c[0]),sc*(o[1]+x*a[1]+y*b[1]+z*c[1]),o[2]+x*a[2]+y*b[2]+z*c[2]]}
+ for(let i=0;i<data.length;i+=18){
+ let [x1,y1,z1]=pt(i),[x2,y2,z2]=pt(i+6),[x3,y3,z3]=pt(i+12),det=(y2-y3)*(x1-x3)+(x3-x2)*(y1-y3)
+ if(!det)continue
+ for(let a1=max(0,Math.ceil(min(x1,x2,x3)));a1<=min(W-1,max(x1,x2,x3));a1++)for(let b1=max(0,Math.ceil(min(y1,y2,y3)));b1<=min(H-1,max(y1,y2,y3));b1++){
+ let u=((y2-y3)*(a1-x3)+(x3-x2)*(b1-y3))/det,v=((y3-y1)*(a1-x3)+(x1-x3)*(b1-y3))/det,f=1-u-v;if(min(u,v,f)<-1e-6)continue
+ let j=b1*W+a1,d=z1*u+z2*v+z3*f;if(d>zbuf[j]){zbuf[j]=d;for(let k=0;k<3;k++)img.data[j*4+k]=255*data[i+3+k];img.data[j*4+3]=255}
+ }}
+ }
+ let p=q[1]*lift,r=q[2]*lift
+ draw(false,(a,b,c)=>view(a-(b-.64)*p,b+q[0]*lift+a*p+c*r,c-(b-.64)*r))
+ let spin=-x/rad
+ for(let i=0;i<4;i++)draw(true,(a,b,c)=>view(dx[i]+a*cos(spin)-b*sin(spin),rad+q[i+3]*lift+a*sin(spin)+b*cos(spin),dz[i]+(i%2?-c:c)))
+ if(!gl){fc.putImageData(img,0,0);ctx.drawImage(fallback,0,0,w,h)}
+}
+
+const stable={"2225": [[8, 8, 9, 9], [8, 8, 9, 9], [8, 6, 9, 5], [8, 5, 8, 5], [8, 2, 9, 5], [7, 1, 8, 4], [3, 1, 4, 3], [5, 1, 3, 1], [7, 3, 4, 2], [5, 2, 4, 2], [5, 2, 3, 1], [4, 3, 2, 1], [4, 2, 4, 2], [4, 2, 4, 2], [8, 6, 9, 6], [8, 6, 9, 7], [8, 4, 9, 5], [7, 3, 9, 4], [6, 3, 9, 5], [6, 2, 9, 4], [6, 3, 9, 5], [8, 4, 8, 4], [7, 4, 4, 2]], "2245": [[8, 8, 9, 9], [8, 8, 9, 9], [8, 6, 9, 5], [8, 5, 8, 5], [8, 1, 9, 4], [7, 1, 8, 4], [4, 1, 4, 2], [5, 1, 3, 1], [7, 3, 4, 2], [5, 2, 4, 3], [5, 2, 3, 1], [3, 3, 2, 2], [5, 2, 5, 3], [5, 3, 3, 2], [8, 7, 9, 8], [8, 6, 9, 7], [8, 4, 9, 5], [7, 3, 9, 4], [6, 3, 9, 5], [6, 2, 9, 4], [6, 3, 9, 5], [8, 4, 8, 4], [7, 4, 4, 2]]};
+let current=2,custom=null,env,rows,selected,time=0,play=!matchMedia('(prefers-reduced-motion: reduce)').matches,prev=0,slow=0
+const fields=['前轴压缩','前轴回弹','后轴压缩','后轴回弹'],angles=[.49,0,-PI/2],fmt=(n,i=2)=>Number(n.toFixed(i)).toFixed(i)
+function mark(el,v){el.setAttribute('aria-pressed',v?'true':'false')}
+function rowButton(parent,title,cb){let b=document.createElement('button');b.textContent=title;b.onclick=cb;parent.appendChild(b);return b}
+function view(n){yaw=angles[n];Array.from($('views').children).forEach((b,i)=>mark(b,i===n));paint()}
+Array.from($('views').children).forEach((b,i)=>b.onclick=()=>view(i))
+let start=null
+car.onpointerdown=e=>{start=[e.clientX,yaw];car.setPointerCapture(e.pointerId)}
+car.onpointermove=e=>{if(start){yaw=start[1]+(e.clientX-start[0])*.012;for(let b of $('views').children)mark(b,false);paint()}}
+car.onpointerup=car.onpointercancel=car.onlostpointercapture=()=>{start=null}
+function showMesh(d){mark($('white'),!d);mark($('fine'),d);detail=d;refreshMesh();paint()}
+$('fine').onclick=()=>showMesh(true);$('white').onclick=()=>showMesh(false)
+names.forEach((n,i)=>$('road').add(new Option(n,i,i===1,i===1)))
+modes.forEach((m,i)=>rowButton($('modes'),m,()=>choose(i)))
+const quick=[20,40,60,80,100,120]
+quick.forEach(n=>rowButton($('quick'),n,()=>{$('speed').value=n;rebuild()}))
+const knobs=fields.map((s,i)=>{
+ let a=document.createElement('div');a.className='control';a.innerHTML='<span>'+s+'</span>';$('axes').appendChild(a)
+ function change(n){custom=[...levels()];custom[i]=cl(n,1,11);sync()}
+ let minus=rowButton(a,'−',()=>change(levels()[i]-1));minus.setAttribute('aria-label',s+'减一')
+ let bar=document.createElement('input');bar.type='range';bar.min=1;bar.max=11;bar.setAttribute('aria-label',s);bar.oninput=()=>change(+bar.value);a.appendChild(bar)
+ let plus=rowButton(a,'+',()=>change(levels()[i]+1));plus.setAttribute('aria-label',s+'加一')
+ let b=document.createElement('b');a.appendChild(b);return [bar,b]
+})
+function levels(){return custom||sets[current]}
+function choose(i){current=i;custom=null;sync()}
+$('reset').onclick=()=>choose(current)
+function rebuild(){
+ let speed=+$('speed').value,mass=+$('mass').value,r=+$('road').value
+ let pos=env?time*env.v:0
+ env=make(r,speed,+$('strength').value);sets[2]=stable[mass][speed/5-2]
+ $('km').textContent=speed;$('weight').textContent='整备质量 '+mass+' kg'
+ Array.from($('quick').children).forEach((b,i)=>mark(b,quick[i]===speed))
+ rows=sets.map(g=>run(env,g,mass))
+ time=min(pos/env.v,rows[0].duration)
+ $('scrub').max=rows[0].duration;$('tested').textContent=names[r]+' · '+speed+' km/h'
+ sync()
+}
+function sync(){
+ selected=custom?run(env,custom,+$('mass').value):rows[current]
+ let a=levels()
+ knobs.forEach(([bar,b],i)=>{bar.value=b.textContent=a[i]});$('levels').textContent=(custom?'自定　':'')+a.join(' / ')
+ Array.from($('modes').children).forEach((b,i)=>mark(b,!custom&&current===i))
+ $('report').textContent=''
+ let m=selected.metric
+ let label=custom?'微调方案':[ '侧重日常起伏与减速带的柔和过渡。','优先过滤路面冲击，保留一定车身起伏。','随车速选档，平衡侧倾和俯仰。','侧重变向响应和车身回稳。','侧重快速变向时的瞬态支撑。'][current]
+ const diff=i=>{let base=rows[1].metric[i];if(base<1e-6)return '—';let n=Math.round(100*(m[i]/base-1));return (n>0?'+':'')+n+'%'}
+ $('tip').innerHTML=label+(current===1&&!custom?' 下方可切换稳姿预设比较。':'<br>较烂路模式　侧倾 <b>'+diff(1)+'</b>　俯仰 <b>'+diff(2)+'</b>　振动 <b>'+diff(0)+'</b>')
+ $('warn').textContent=selected.noc?'此模拟出现轮胎卸载，结果超出常规参考范围。':env.r>=4&&env.v**2*env.k/(env.r===4?185:108)>7?'横向输入较大，模型未计算侧滑。':''
+ let results=$('results');results.replaceChildren()
+ ;(custom?[...rows,selected]:rows).forEach((o,i)=>{
+ let tr=document.createElement('tr');if(o===selected)tr.className='on'
+ let td=document.createElement('td');if(i===5)td.textContent='自定';else rowButton(td,modes[i],()=>choose(i));tr.appendChild(td)
+ for(let j of [1,2,0]){let cell=document.createElement('td');cell.textContent=fmt(o.metric[j],3);tr.appendChild(cell)}
+ results.appendChild(tr)
+ })
+ const decay=i=>selected.decay[i]==null?'—':isFinite(selected.decay[i])?fmt(selected.decay[i])+' s':'超过 1.5 s'
+ $('data').textContent='侧倾峰值 '+fmt(m[4])+'°，俯仰峰值 '+fmt(m[5])+'°，升沉均方根 '+fmt(m[7],1)+' mm。末段回到各自峰值 10% 以内，侧倾用时 '+decay(1)+'，俯仰用时 '+decay(0)+'。'
+ $('delay').textContent='前后轴通过同一点相隔 '+Math.round(1000*L/env.v)+' ms。'+(env.r<3?'主波之一约 '+fmt(env.v/[2*PI/.62,2*PI/2.81,1.1][env.r])+' Hz。':'该工况无固定激励频率。')
+ paint()
+}
+function graph(){
+ const el=$('plot'),c=el.getContext('2d'),a=el.width=el.clientWidth*2,h=el.height=el.clientHeight*2
+ let f=selected.f;c.strokeStyle='#364b58'
+ for(let y=1;y<6;y++){c.beginPath();c.moveTo(0,h*y/6);c.lineTo(a,h*y/6);c.stroke()}
+ ;[0,2,1].forEach((j,index)=>{
+ let pk=max(.00001,...f.map(q=>abs(q[j])));c.beginPath();c.strokeStyle=['#96efae','#86c5ff','#ffce86'][index];c.lineWidth=2.7
+ f.forEach((q,i)=>c.lineTo(a*i/(f.length-1),h*(.5-.45*q[j]/pk)));c.stroke()})
+ c.fillStyle='white';c.fillRect(a*time/selected.duration,0,2,h)
+}
+function paint(){
+ if(!selected||!w)return
+ let i=min(selected.f.length-1,Math.round(time*60)),q=selected.f[i];render(q,time*env.v,env)
+ let nums=[q[0]*1000,q[2]*D,q[1]*D]
+ document.querySelectorAll('#live strong').forEach((b,j)=>b.textContent=fmt(nums[j],j?2:1))
+ $('clock').textContent=fmt(time,1)+' s';$('scrub').value=time;$('go').textContent=play?'暂停':time>=selected.duration?'回放':'播放'
+ if($('chart').open)graph()
+}
+$('speed').oninput=rebuild;$('road').onchange=()=>{time=0;play=true;rebuild();view(env.r>3?2:env.r===3?1:0)}
+$('mass').onchange=$('strength').onchange=rebuild
+$('chart').ontoggle=paint
+$('restart').onclick=()=>{time=0;play=true;paint()}
+$('go').onclick=()=>{if(time>=selected.duration)time=0;play=!play;paint()}
+$('scrub').oninput=()=>{time=+$('scrub').value;play=false;paint()}
+$('copy').onclick=async()=>{
+ let s='ET5T 冠军纪念版 · '+$('weight').textContent+' · '+(custom?'自定':modes[current])+'\n'+$('tested').textContent+' · 强度 '+$('strength').value+'/5\n'+fields.map((b,i)=>b+' '+levels()[i]).join('，')+'\n仅作模型比较，非原厂标定。'
+ try{await navigator.clipboard.writeText(s);$('report').textContent='已复制模拟参数'}catch{$('report').textContent=s}
+}
+function tick(t){
+ let delta=min(.12,(t-prev)/1000);prev=t
+ if(play&&!document.hidden){time=min(selected.duration,time+delta*Number($('pace').value));if(time>=selected.duration)play=false;if(t-slow>(gl?16:52)||!play){slow=t;paint()}}
+ requestAnimationFrame(tick)
+}
+function boot(){
+ init();size();showMesh(true);rebuild();view(0)
+ window.addEventListener('resize',()=>{size();paint()})
+ requestAnimationFrame(tick)
+}
+if(!1799297220000||Date.now()<1799297220000){
+ $('expiry').textContent=1799297220000?'临时版有效至北京时间 '+new Date(1799297220000+8*3600000).toISOString().slice(0,16).replace('T',' '):'离线版 · 无需联网'
+ boot()
+ if(1799297220000)setInterval(()=>{if(Date.now()>=1799297220000)location.reload()},30000)
+}else document.body.innerHTML='<header>此临时预览已到期</header>'
+</script></body></html>
