@@ -13,7 +13,7 @@ async function checks(){
  assert.equal(qs.size,1444)
  assert(vault.delta('四两','五两').every(x=>x.includes('mark')))
  console.log('records',vault.recs.length)
- assert.equal(vault.recs.length,110);assert.equal(vault.streaming.length,13)
+ assert.equal(vault.recs.length,132);assert.equal(vault.streaming.length,13)
  assert.equal(new Set(vault.chapterMap.map(c=>c.url)).size,259)
  for(let c of vault.chapterMap){assert(!/[?<>&]/.test(c.t));assert(c.url.endsWith('1101-'+c.slug+'.html'));assert(c.group>=0&&c.group<=12)}
  assert.equal(new Set(vault.chapterMap.map(c=>c.group)).size,13)
@@ -48,6 +48,27 @@ async function checks(){
  for(let c of peers){vault.comparePeng(c.i);let s=document.querySelector('#inside').innerHTML;assert(s.includes(c.url)&&s.includes(c.parallel))}
  assert.deepEqual(vault.chapterMap.filter(c=>c.unclear).map(c=>c.parallel.split('#')[1]),['?t=H2%5B167%5D','?t=H2%5B178%5D'])
  console.log('PASS 59 external clips & 255 parallel links')
+ assert.equal(vault.caseFiles.length,145)
+ assert.equal(new Set(vault.caseFiles.map(x=>x.url)).size,145)
+ assert.deepEqual(vault.caseShelves.map((_,i)=>vault.caseFiles.filter(x=>x.g===i).length),[59,5,5,44,31,1]);
+ for(let [i,c] of vault.caseFiles.entries()){vault.openCase(i);let h=document.querySelector('#inside').innerHTML;assert(h.includes(c.url)&&h.includes(esc(c.title))&&!h.includes("undefined"))}
+ assert(vault.clinicalHits(scholar.analyze('睡不着')).includes('长期失眠'))
+ assert(vault.clinicalHits(scholar.analyze('甲亢')).includes('甲状腺'))
+ assert(vault.clinicalHits(scholar.analyze('20100714')).includes('2010-07-14'))
+ const cues17=[{start:0,end:1.2,line:'中文甲'},{start:1,end:2.45,line:'中文乙'}]
+ for(let v of [true,false])assert.deepEqual(folio.validate(folio.format(cues17,v)),cues17)
+ assert.equal(new Set(vault.interviews.map(folio.keyFor)).size,86)
+ const d17={key:'a"<&',title:'<x>',cues:cues17};
+ folio.drafts.set(d17.key,d17);
+ assert(vault.captionHits(scholar.analyze('中文乙')).includes('draftAt'))
+ assert(!vault.captionHits(scholar.analyze('中文乙')).includes('<x>'))
+ assert(!vault.captionHits(scholar.analyze('胸痛呼吸困难')))
+ folio.drafts.delete(d17.key);
+ assert.equal(folio.measure(cues17).span,2.45);assert.equal(folio.measure(cues17).overlaps,1)
+ assert.throws(()=>folio.shift(cues17,-1));assert.equal(folio.shift(cues17,2)[1].start,3)
+ assert.throws(()=>folio.validate('00:00:00,000 --> 00:00:00,000\n坏'))
+ assert.equal(folio.makeCues([{text:'x',timestamp:[null,3]},{text:'y',timestamp:[0,1]}],3).length,1)
+ console.log('PASS 145 clinical references and SRT/VTT roundtrip, validation, timing and ASR filtering')
  console.log('PASS 135 reports, 86 interview topics, 666 episode links, 5 gap lists')
  console.log(vault.people.map(([n],i)=>[n,vault.recs.filter(r=>r.m===i).length]))
  assert.equal(new Set(vault.recs.map(r=>r.k)).size,vault.recs.length);
@@ -58,7 +79,7 @@ for(let t of tracks){for(let [i,[a,b,,c,d]] of vault.plates[t.code].entries()){a
 for(let n=1;n<=t.terms.length;n++)assert.equal(vault.plates[t.code].filter(([a,b,,c,d])=>n>=a&&n<=b||n>=c&&n<=d).length,1,t.code+n)}
 
  document.querySelector('#workspace').querySelectorAll=()=>[]
- for(let n of ['gaps','reports','interviews','sources','pengtoc','masters','ni','li','zhou','peng','wang','all','medicine','yi','stats','archive','round','desk','practice','atlas','atlas-LU1','atlas-CV24']){
+ for(let n of ['clinical','captions','gaps','reports','interviews','sources','pengtoc','masters','ni','li','zhou','peng','wang','all','medicine','yi','stats','archive','round','desk','practice','atlas','atlas-LU1','atlas-CV24']){
  vault.go(n,true);vault.render();assert(document.querySelector('#workspace').innerHTML.length>150,n)}
  console.log('PASS 5 masters, 14 channels, 361 points, 755 references, 1444 drills, comparison and routes')
 }
