@@ -130,19 +130,39 @@ async function readSource(path){
  })();
  textCache.set(path,work);return work
 }
+const imageAliases={
+ '天纪/img/山火贲.jpg':'天纪/img/山火贲.png','天纪/img/火地晋.jpg':'天纪/img/火地晋.png',
+ '天纪/img/水风井.png':'天纪/img/水风井.jpg','天纪/img/兑为泽.png':'天纪/img/兑为泽.jpg'
+};
+function imagePath(file,path){
+ try{
+  const u=new URL(file,rawbase+path);
+  if(!u.href.startsWith(rawbase)||!/[.](png|jpg|jpeg|webp|gif)$/i.test(u.pathname))return '';
+  const part=decodeURIComponent(u.href.slice(rawbase.length));
+  return imageAliases[part]||part
+ }catch{return ''}
+}
 function addImages(line,path,row){
  if(!path.endsWith('.md'))return;
  for(const m of line.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)){
- const url=new URL(m[2],rawbase+path);
- if(!url.href.startsWith(rawbase)||!/\.(png|jpg|jpeg|webp|gif)$/i.test(url.pathname))continue;
- const im=document.createElement('img');im.alt=m[1]||'讲义插图';im.loading='lazy';im.referrerPolicy='no-referrer';im.src=url.href;row.append(im)
+  const part=imagePath(m[2],path);if(!part)continue;
+  const im=document.createElement('img'),a=document.createElement('a');
+  const label=part.split('/').pop().replace(/\.[^.]+$/,'');
+  im.alt=m[1]&&m[1]!=='图片'?m[1]:'讲义插图 · '+label;
+  im.loading='lazy';im.referrerPolicy='no-referrer';im.decoding='async';
+  a.href=encodeURI(ghDoc(part));a.target='_blank';a.rel='noopener noreferrer';a.title='查看原图 · '+label;
+  let fallback=false;im.onerror=()=>{if(!fallback){fallback=true;im.src=encodeURI(cdnDoc(part))}else a.textContent='插图暂未加载 · 查看来源「'+label+'」↗'};
+  a.append(im);row.append(a);im.src=encodeURI(rawbase+part)
  }
 }
 async function renderRemote(path,root,keyword=''){
  root.innerHTML='<div class="textview">正在载入公开文稿…</div>';
  const active=root.firstElementChild,content=await readSource(path);
  if(!active.isConnected)return;
- if(!content){active.textContent='未能连接文稿来源。可切换上方阅读内容，或点「单独打开」查看来源。';return}
+ if(!content){
+ active.innerHTML='<p>暂时无法读取本篇。可重试或改从原文页阅读。</p><div class="toolbar"><button type="button">重新载入</button>'+link('原文页 ↗',encodeURI(ghDoc(path)))+link('备用来源 ↗',encodeURI(cdnDoc(path)))+'</div>';
+ active.querySelector('button').onclick=()=>renderRemote(path,root,keyword);return
+ }
  scholar.rememberChapter(path,content);const lines=content.replace(/\r\n?/g,'\n').split('\n');
  const per=40,total=Math.ceil(lines.length/per),old=get('pos-'+path,0);
  let page=Number.isInteger(old)&&old>=0&&old<total?old:0,key='',found=[],at=0;
@@ -156,7 +176,7 @@ async function renderRemote(path,root,keyword=''){
  let selected=null;
  for(let i=page*per;i<Math.min(lines.length,(page+1)*per);i++){
  let row=document.createElement('p'),line=lines[i];if(path.endsWith('.md')){if(/^#+ /.test(line))row.className='chapterTitle';line=line.replace(/^#+ /,'').replace(/^> ?/,'').replace(/!\[[^\]]*\]\([^)]+\)/g,'').replace(/<[^>]*>/g,' ').replace(/\*\*/g,'')}if(key&&line.includes(key)){let chunks=line.split(key);row.append(chunks.shift());for(let item of chunks){let hit=document.createElement('mark');hit.textContent=key;row.append(hit,item)}}else row.textContent=line;
- addImages(line,path,row);if(target===i)selected=row;box.append(row)}
+ addImages(lines[i],path,row);if(target===i)selected=row;box.append(row)}
  box.scrollTop=selected?Math.max(0,selected.offsetTop-16):0;paintBookmarks()
  }
  function gotoLine(delta){if(found.length){at=(at+delta+found.length)%found.length;page=Math.floor(found[at]/per);render(found[at])}}
@@ -174,7 +194,7 @@ function reading(s){
  return items}
  if(f[2]){
  const num='0'+(s.id+1),name=f[2];
- return [['课堂文稿 PDF',upload+'2026/05/人纪'+num+name+'2026.4.pdf'],[s.id?'注释教材':'明代原典',s.id?upload+'2026/05/0'+s.id+'倪注'+name+'2026.4.13.pdf':baseDoc+'file/针灸大成 明.杨继洲569页A.pdf'],['2025 版文稿',upload+'2025/04/人纪'+num+name+'视频文稿2025.pdf']];}
+ return [['课堂文稿 PDF',upload+'2026/05/人纪'+num+name+'2026.4.pdf'],[s.id?'注释教材':'明代原典',s.id?upload+'2026/05/0'+s.id+'倪注'+name+'2026.4.13.pdf':baseDoc+'file/针灸大成 明.杨继洲569页A.pdf'],['2025 版文稿 · 旧链接待核',upload+'2025/04/人纪'+num+name+'视频文稿2025.pdf']];}
  if(s.id===15)return [['演讲文字整理','https://www.nihaixiahope.com/yanjiang/'],...s.rows.map(([d,t,u])=>[t,u])];
  if(s.id===13)return [['金匮发行说明',src.j[1]],['金匮课程文稿',upload+'2026/05/人纪05金匮2026.4.pdf']];
  if(s.id===12)return [['赠片说明',src.t[1]]];
@@ -182,17 +202,43 @@ function reading(s){
 }
 function pickList(arr,idx,id,label){
 return '<select id="'+id+'" aria-label="'+label+'">'+arr.map((v,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'}
+// Keep platform position stable for old notes, subtitles and resume points.
+const sourceGaps={0:[11,53,56,67,71],2:[25],3:[66,71,199],4:[37,162]};
+const extraClips=[
+ [0,11,'BV1SVLCz4EtC',11,'30:31'],[0,53,'BV1SVLCz4EtC',53,'32:23'],[0,56,'BV1SVLCz4EtC',56,'30:47'],
+ [0,67,'BV1Xh41157wS',66,'29:31'],[0,71,'BV1SVLCz4EtC',70,'31:20'],[3,66,'BV1Eo4y1V7Dt',66,'10:56']
+].map(([id,no,bv,p,time])=>({id,no,bv,p,time,title:subjects.find(x=>x.id===id).title+' · 参照片段 '+no,clip:[0,bv,p],url:'https://www.bilibili.com/video/'+bv+'/?p='+p}));
+const repeatedTitles={164:'肝阴实方',165:'脏阴实',166:'肝病基础方',167:'肾积水',187:'后血',188:'黄土汤'};
+function sourceNo(id,p){
+ if(id===4)return p+(p>=37)+(p>=161)-(p>=165)-(p>=167)-(p>=188);
+ return (sourceGaps[id]||[]).reduce((n,x)=>n>=x?n+1:n,p)
+}
+function numbered(id,p){
+ const n=sourceNo(id,p);
+ return '标题 '+n+(id===4&&repeatedTitles[p]?' · '+repeatedTitles[p]:'')
+}
+function extraList(id,p){
+ const missing=sourceGaps[id];if(!missing)return '';
+ const choices=extraClips.filter(r=>r.id===id);
+ const pending=missing.filter(n=>!choices.some(c=>c.no===n));
+ const n=sourceNo(id,p),near=missing.some(m=>Math.abs(m-n)===1);
+ return '<details class="epRail repairRail"'+(near?' open':'')+'><summary>来源编号对照 · '+(choices.length?choices.length+' 段补充视频':'查看跳号')+'</summary>'+
+ '<p>主线路按播放顺序排列，标题跳过 '+missing.join('、')+' 号。'+(id===4?'166、167、187 各有两个不同标题。':'')+'编号差异不等于原盘缺失。</p>'+
+ (choices.length?'<p>以下为其他合集中的同号段，未逐帧核对。点击可在站内播放。</p><div class="toolbar">'+choices.map(c=>'<button type="button" data-extra="'+extraClips.indexOf(c)+'">'+c.no+' 号 · '+c.time+'</button>').join('')+'</div>':'')+
+ (id===2?'<p>25 号候选仅供试看，完整播放需要平台订阅。'+link('查看平台说明 ↗','https://www.bilibili.com/video/BV1mdW7z3Ehf/?p=25')+'</p>':
+ pending.length?'<p>'+pending.join('、')+' 号暂未找到可核对的同号段。可切换右侧阅读内容查整课文字稿。</p>':'')+'</details>'
+}
 function stage(s,atPage,docNumber,position){
  const watch=film[s.id],book=tab===2&&atPage==null,article=tab===3&&s.id===15;
  const slot=s.group==='天纪'?'episodeT4':'episode'+s.id;
- let page=atPage??Number(get(slot,0)),source=0;
+ let page=atPage??Number(get(slot,0)),source=0,extra=null;
  const docs=reading(s);
  const textPath=s.group==='天纪'?tianDoc:lectureTexts[s.id];
  if(textPath)docs.unshift([s.group==='天纪'?'课程字幕文本':s.id===3?'伤寒论整理稿':'课堂文字稿','https://github.com/'+archivePath+'/blob/'+revision+'/'+textPath]);
  let docIndex=docNumber??(book?(s.id<5?2:1):article?1:0);
  if(!Number.isInteger(page)||page<0||page>=watch?.[1])page=0;
  if(s.id===19&&docNumber==null)docIndex=page;
- if(book&&s.id===7)docIndex=7;if(book&&s.id===17)docIndex=0;if(!docs[docIndex])docIndex=0;
+ if(book&&s.id===7)docIndex=s.rows.length;if(book&&s.id===17)docIndex=0;if(!docs[docIndex])docIndex=0;
  const el=$('#study'),available=chapters.filter(c=>c.id===s.id),entryNow=()=>({id:s.id,page:watch?page:docIndex,doc:docIndex});
  el.innerHTML=(watch?'<div class="screenBar"><select id="readLayout" aria-label="阅读布局"><option value="split">左右对照</option><option value="stack">上下阅读</option><option value="text">文稿为主</option></select><button id="theater" aria-pressed="false">沉浸观看</button></div>':'')+'<div class="spread"><div class="projector"><div id="videoBox"></div><div id="lesson"></div><div id="synced"></div></div><div class="leaves"><div class="line docbar"><div id="docchoose"></div><span id="fullpage"></span></div><div id="docnote"></div><div id="readpane"></div></div></div>';
  initScreen(s,watch);
@@ -204,7 +250,7 @@ function stage(s,atPage,docNumber,position){
  }
  function toolsForLesson(){
  const sync=$('#synced');sync.replaceChildren();
- if(source){$('#lesson').replaceChildren();return}
+ if(source||extra){$('#lesson').replaceChildren();return}
  const seek=t=>{position=t;openPlayer()};
  lesson(entryNow(),seek);
  if(!watch)return;
@@ -228,7 +274,7 @@ function stage(s,atPage,docNumber,position){
  function openDoc(){
  zoomObserver?.disconnect();
  const [label,url]=docs[docIndex];if($('#sectionsMenu'))$('#sectionsMenu').value=0;
- if(!watch)toolsForLesson();
+ if(!watch||book&&!el.dataset.playing)toolsForLesson();
  record(entryNow());
  $('#docchoose').innerHTML=pickList(docs.map(d=>d[0]),docIndex,'documents','切换阅读内容');
  $('#documents').onchange=e=>{docIndex=+e.target.value;openDoc()};
@@ -239,30 +285,37 @@ function stage(s,atPage,docNumber,position){
  }
  const pane=$('#readpane'),isPDF=url.toLowerCase().endsWith('.pdf');
  const html=frame(encodeURI(url)+(isPDF?'#view=FitH&navpanes=0':''),label);
- if(isPDF)pane.innerHTML=html;else webReading(pane,html);
+ if(isPDF){
+  const mirror=url.startsWith(cdnDoc(''))?url.slice(cdnDoc('').length):null;
+  const links=(mirror?link('查看源文件 ↗',encodeURI(ghDoc(mirror)))+link('原件下载 ↗',encodeURI(rawbase+mirror)):url.startsWith(baseDoc)&&s.id!==17?link('发布页 ↗',baseDoc+'?p=2179'):'');
+  pane.innerHTML='<div class="toolbar pdfRoutes"><span>预览空白时</span><button type="button" id="pdfRetry">重载 PDF</button>'+(textPath?'<button type="button" id="pdfText">改读文字稿</button>':'')+links+'</div>'+html;
+  $('#pdfRetry').onclick=()=>openDoc();
+  if(textPath)$('#pdfText').onclick=()=>{docIndex=0;openDoc()}
+ }else webReading(pane,html);
  $('#docnote').innerHTML=url.includes('jsdelivr.net')?'《倪师三纪》公开流传本，版本与完整性待核。 '+link('查看目录',encodeURI(ghDoc(s.id===7?'地纪/README.md':'天纪/README.md'))):s.id===19?'访谈整理稿按集联动，未经逐句校时。若原页限制嵌入，请单独打开。':s.id===17&&docIndex===0?'网络整理稿，全场合编，未逐集校时。':url.startsWith(baseDoc)?(s.id===13?'《金匮》相关文稿，未核实与各式演练逐句对应。':docIndex===2?(s.id?'志愿者整理的教材，非原版影印。':'杨继洲原著，课程参考用书。'):'按整门课提供文稿，志愿者校订，未逐集对时。')+' '+link('文稿来源',baseDoc+'?p=2179'):(!watch?'汉唐原站文章，无法加载时可单独打开。':s.id===15?'文字资料与网络视频可能存在版本差异。':'相关资料，暂未找到可核对的全篇字幕。');
  }
  function openPlayer(){
- const [bv,total,name,yt]=watch,box=$('#videoBox'),p=page+1;
+ const [mainBV,total,name,yt]=watch,box=$('#videoBox'),p=page+1,bv=extra?.bv||mainBV,part=extra?.p||p;
  el.dataset.playing='yes';
  const seek=position>0?'&t='+Math.floor(position):'';position=0;
- const url=source?'https://www.youtube-nocookie.com/embed/'+yt+'?cc_load_policy=1&hl=zh-CN&rel=0':'https://player.bilibili.com/player.html?bvid='+bv+'&p='+p+'&autoplay=0&danmaku=0'+seek;
- const linkOut=source?'https://www.youtube.com/watch?v='+yt:'https://www.bilibili.com/video/'+bv+'/?p='+p+seek;
- let desc=source?'YouTube 备选片段，分集与主线路不同。':s.group==='天纪'?'各专题共用《天纪》24 讲网络字幕版。':s.id===15?'2010 年旧金山演讲 · 网络字幕版。':'网络分集与原盘碟号不同。';
- box.innerHTML='<div class="toolbar">'+(source?'':pickList(Array.from({length:total},(_,i)=>'第 '+(i+1)+' 集 / '+total+(s.group==='天纪'?' · '+times[i]:'')),page,'episodes','切换视频分集'))+
- (source||total===1?'':'<button id="prevEp" '+(!page?'disabled':'')+'>上集</button><button id="nextEp" '+(p>=total?'disabled':'')+'>下集</button>')+
- '<button id="switchSource">'+(source?'返回哔哩哔哩':'备用片源')+'</button>'+link('原站',linkOut)+'</div>'+(!source&&total>1?'<details class="epRail"><summary>分集目录 · '+total+' 集</summary><div id="epgrid"></div></details>':'')+frame(url,s.title+' 课程视频','screen')+'<div class="mediaHint">'+desc+' 影像及字幕未经原盘核验。</div>';
+ const url=source?'https://www.youtube-nocookie.com/embed/'+yt+'?cc_load_policy=1&hl=zh-CN&rel=0':'https://player.bilibili.com/player.html?bvid='+bv+'&p='+part+'&autoplay=0&danmaku=0'+seek;
+ const linkOut=source?'https://www.youtube.com/watch?v='+yt:'https://www.bilibili.com/video/'+bv+'/?p='+part+seek;
+ let desc=extra?extra.title+' · '+extra.time+' · 独立片源，仅供对照。':source?'YouTube 备选片段，分集与主线路不同。':s.group==='天纪'?'各专题共用《天纪》24 讲网络字幕版。':s.id===15?'演讲网络字幕版，平台题名与文字记录的地点待核。':'网络分集与原盘碟号不同。';
+ box.innerHTML='<div class="toolbar">'+(extra?'<strong>'+extra.title+'</strong>':source?'':pickList(Array.from({length:total},(_,i)=>'第 '+(i+1)+' 集 / '+total+(sourceGaps[s.id]?' · '+numbered(s.id,i+1):'')+(s.group==='天纪'?' · '+times[i]:'')),page,'episodes','切换视频分集'))+
+ (extra||source||total===1?'':'<button id="prevEp" '+(!page?'disabled':'')+'>上集</button><button id="nextEp" '+(p>=total?'disabled':'')+'>下集</button>')+
+ '<button id="switchSource">'+(extra?'返回主线第 '+p+' 集':source?'返回哔哩哔哩':'备用片源')+'</button>'+link('原站',linkOut)+'</div>'+(!extra&&!source&&total>1?'<details class="epRail"><summary>分集目录 · '+total+' 集</summary><div id="epgrid"></div></details>':'')+frame(url,s.title+' 课程视频','screen')+'<div class="mediaHint">'+(!extra&&!source&&sourceGaps[s.id]?'播放顺序 '+p+' · '+numbered(s.id,p)+'。':'')+desc+' 影像及字幕未经原盘核验。</div>'+(!source&&!extra?extraList(s.id,p):'');
+ box.onclick=ev=>{const b=ev.target.closest('[data-extra]');if(!b)return;extra=extraClips[+b.dataset.extra];openPlayer()};
  toolsForLesson();
  if(document.getElementById){
   box.insertAdjacentHTML('beforeend',folio.panel());
-  folio.mount(box.querySelector('.fc'),{title:s.title+(source?' · 备选片段':' · 第 '+p+' 集'),clip:[0,source?yt:bv,source?1:p]},t=>{
+  folio.mount(box.querySelector('.fc'),extra||{title:s.title+(source?' · 备选片段':' · 第 '+p+' 集'),clip:[0,source?yt:bv,source?1:p]},t=>{
    const next=new URL(url);next.searchParams.set(source?'start':'t',Math.floor(t));const player=box.querySelector('iframe');
    if(player)player.src=next.href;else say('请先重新加载网络视频。')
   })
  }
  function move(i){if(i<0||i>=total)return;page=i;put(slot,page);if(s.id===19){docIndex=page;openDoc()}else record(entryNow());openPlayer()}
- if(!source){chapterRail(s,page,total,move);$('#episodes').onchange=e=>move(+e.target.value);if(total>1){$('#prevEp').onclick=()=>move(page-1);$('#nextEp').onclick=()=>move(page+1)}}
- $('#switchSource').onclick=()=>{source=1-source;openPlayer()};
+ if(!source&&!extra){chapterRail(s,page,total,move);$('#episodes').onchange=e=>move(+e.target.value);if(total>1){$('#prevEp').onclick=()=>move(page-1);$('#nextEp').onclick=()=>move(page+1)}}
+ $('#switchSource').onclick=()=>{if(extra)extra=null;else source=1-source;openPlayer()};
  }
  if(watch){put(slot,page);if(book||article){$('#videoBox').innerHTML='<button class="primary" id="alsoWatch">同时观看课程视频</button>';$('#alsoWatch').onclick=openPlayer}else openPlayer()}
  openDoc();
@@ -376,7 +429,7 @@ function setTheme(){document.body.dataset.theme=themeIndex;$('#theme').innerHTML
 function stamp(delta=0){const d=new Date();d.setDate(d.getDate()+delta);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')}
 const titleOf=x=>subject(x.id).title;
 const keyOf=x=>(film[x.id]?.[0]||x.id)+'-'+x.page;
-const labelOf=x=>titleOf(x)+' · '+(film[x.id]?'第 '+(x.page+1)+' 集':subject(x.id).rows[x.page]?.[1]||'资料');
+const labelOf=x=>titleOf(x)+' · '+(film[x.id]?'第 '+(x.page+1)+' 集':reading(subject(x.id))[x.page]?.[0]||'资料');
 function record(x){
  let i=historyLog.findIndex(h=>keyOf(h)===keyOf(x));if(i>=0)historyLog.splice(i,1);
  historyLog.unshift({...x,date:stamp()});historyLog.length=Math.min(30,historyLog.length);put('recent',historyLog)
@@ -1339,7 +1392,7 @@ function paint(){
  vault.assoc(a)+vault.clinicalHits(a)+vault.captionHits(a)+vault.tocMatches(a)+vault.cross(a,results)+feature(a)+refine(a)+'<div class="skRow skFollow">'+groupBtn('follow','课程','相关课程')+groupBtn('follow','医案','类似医案')+groupBtn('follow','方剂','相关方剂')+groupBtn('follow','原文','对照原文')+groupBtn('follow','练习','课后练习')+'</div>'+
  '<div class="skContinue"><input id="skNext" maxlength="100" aria-label="继续追问" placeholder="接着问，例如：伤寒论里有吗？"><button data-sk="next">追问</button></div>'+
  related(a)+
- '<div class="skCounts" role="status">'+(a.onlyType?'分类浏览':exact?'匹配全部词组 '+exact+' 条':'尚无完整匹配，以下为相关线索')+'　·　古籍 '+corpusCount+'/6　·　课程文稿 '+transCount+'/6 <span id="skNet">'+(failed.length?'部分文稿未加载':'')+'</span>'+(failed.length?groupBtn('retry','','重试'):'')+'</div><div id="skList"></div>'+coverage();
+ '<div class="skCounts" role="status">'+(a.onlyType?'分类浏览':exact?'匹配全部词组 '+exact+' 条':'下方索引未完全匹配，展示相关线索')+'　·　古籍 '+corpusCount+'/6　·　课程文稿 '+transCount+'/6 <span id="skNet">'+(failed.length?'部分文稿未加载':'')+'</span>'+(failed.length?groupBtn('retry','','重试'):'')+'</div><div id="skList"></div>'+coverage();
  $('#skNext').onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing)follow(ev.target.value)};
  listing()
 }
@@ -2063,7 +2116,8 @@ function wireShelf(j){
  for(let s of document.querySelectorAll('.ysIndex')){
  let count=0;
  for(let b of s.querySelectorAll('button')){
- const x=list[+b.dataset.val],hit=(!j||!$('#ysOnly').checked||x.clip)&&(!q||scholar.norm([x.title,x.topic||x.period].join(' ')).includes(q));
+ const ix=+b.dataset.val,x=list[ix],num=/^0*([1-9]\d{0,2})$/.exec(q);
+ const hit=(!j||!$('#ysOnly').checked||x.clip)&&(!q||(num?ix+1===+num[1]:scholar.norm([x.title,x.topic||x.period].join(' ')).includes(q)));
  b.hidden=!hit;if(hit)count++;
  }
  s.closest('section').hidden=!count;n+=count;
@@ -2109,9 +2163,19 @@ function refreshEpisodes(){
  root.innerHTML=episodeGrid();
  for(const x of root.querySelectorAll('details'))x.open=opened.includes(x.dataset.reel)
 }
+function showExtra(i){
+ const x=extraClips[i];if(!x)return;
+ closeMedia();
+ pop(e(x.title),'<div class="yBox yyRoom">'+row(nav('gaps','逐项查缺')+link('平台原页 ↗',x.url)+btn('episodeY',x.id+'-'+Array.from({length:film[x.id][1]},(_,i)=>i).findIndex(j=>sourceNo(x.id,j+1)>x.no),'接着看主线下一段'))+
+ note('同号参照 · '+x.time+' · 其他平台合集第 '+x.p+' 段。未核原盘，不计入主线学习进度。')+'<div id="yyView">'+frame(clipSrc(x),x.title,'yyVideo')+'</div>'+folio.panel()+'</div>');
+ if(document.getElementById)bindCaption(x)
+}
 function gapPage(){
  return title('逐项查缺','各馆按原件、版本、影音和归属逐项登记。编号只对应公开目录，未用转载数量推算原件完整度。')+dirNav()+
- row(btn('export','','导出全部目录与缺件'))+block('缺页与待核录像',row(btn('report',57,'汉唐 · 058 缺页')+nav('interviews','访谈分题'))+note('以下选题仅有原站位置，尚缺可独立播放的对应片段。')+row(interviews.map((x,i)=>x.clip?'':btn('watchQ',i,x.title)).join('')))+
+ row(btn('export','','导出全部目录与缺件'))+ block('课程标题跳号 · 11 个编号',note('按主线合集的标题核对。另找到 6 个同号参照片段，单独记录字幕，主线进度不变。')+
+ row(extraClips.map((x,i)=>btn('extra',i,x.title+' · '+x.time)).join(''))+
+ note('本草 25 号候选有订阅限制。伤寒 71、199 号和金匮 37、162 号待补。金匮 166、167、187 各有两个不同的片段，均已保留。'))+
+block('缺页与待核录像',row(btn('report',57,'汉唐 · 058 缺页')+nav('interviews','访谈分题'))+note('以下选题仅有原站位置，尚缺可独立播放的对应片段。')+row(interviews.map((x,i)=>x.clip?'':btn('watchQ',i,x.title)).join('')))+
  gaps.map((rows,m)=>block(names[m]+'　·　'+recs.filter(r=>r.m===m).length+' 条档案',rows.map(([t,d,g])=>'<div class="ysGap">'+nav(g,t)+'<span>'+e(d)+'</span></div>').join(''))).join('')+
  '<div id="fcEpisodes">'+episodeGrid()+'</div>'+
  block('访谈及网络片段',row(nav('interviews','周左宇分题'))+library(streaming.filter(r=>r.clip)))+
@@ -2222,6 +2286,8 @@ function renderPersonal(x,f,initial){
 async function openDraft(key){
  if(key.startsWith('local-')&&!cache.some(r=>r.k===key))await localReady;
  let item=folio.drafts.get(key);if(!item)return say('这条校订稿已移除，请重新检索。');
+ const additional=extraClips.find(x=>folio.keyFor(x)===key);
+ if(additional)return showExtra(extraClips.indexOf(additional));
  for(let [i,x] of interviews.entries())if(folio.keyFor(x)===key)return openChild(i,true);
  for(let [i,x] of school.entries())if(folio.keyFor(x)===key)return openChild(i,true,true);
  let r=[...recs,...cache].find(x=>folio.keyFor(x)===key);
@@ -2256,6 +2322,13 @@ function refreshCues(n){
  if(n!==undefined)$('#fcResults')?.scrollIntoView({block:'start'})
 }
 function preview(r){
+ if(r.url.includes('646dbb3b0100ot98'))return block('专访参读',note('原转载页检查时显示维护提示。另有同题转载，版次与文字差异待核。')+row(link('南方医科大学报道 ↗','https://news.smu.edu.cn/info/1019/5239.htm')));
+ if(r.url.includes('proID=2893277'))return row(link('昆明学院馆藏通报 · R-092/61 ↗','https://lib.kmu.edu.cn/info/1101/6193.htm#:~:text='+encodeURIComponent('霹雳大医')));
+ if(r.url.includes('elib.nuist.edu.cn'))return note('馆方书目页需要加载检索系统，旧版信息据续编提要。')+row(nav('pengtoc','阅读网络校对本')+nav('peng','查看其他版本'));
+ if(r.url.includes('masterJouLife.htm')){
+  const more=({r62:3,r64:4,r65:5})[r.k];
+  return note('下方为周左宇生平与著作年表，未收录这本书的全文。')+row((more?open('r'+more,'查看对应出版书目'):'')+nav('interviews','口述访谈分题'))+openSource(r.url,r.title)
+ }
  if(r.url.endsWith('/studentcase.htm')||r.url.endsWith('/study21.htm'))return row(nav('clinical','按篇查阅'))+openSource(r.url,r.title);
  if(r.url.endsWith('2021.02.18.pdf'))return frame(r.url,r.title,'yyRead');
  if(r.url===jyBase)return row(nav('pengtoc','分篇对照')+btn('jySingle',2,'阅读繁体本'));
@@ -2303,7 +2376,7 @@ function contrast(data){
 function record(k){
  let r=getRec(k);if(!r)return say('本机未找到资料');
  closeMedia();let b=row((r.file?'':btn('contrast',k,'与其他档案对读'))+btn('star',k,stars[k]?'取消收藏':'收藏档案',!!stars[k])+btn('mark',k,marked[k]?'取消已读':'标为已研读',!!marked[k])+btn('import',r.m,'添加原件')+nav(ids[r.m],names[r.m]+'馆'));
- pop(e(r.title),'<div class="yBox">'+b+(r.file?'<div id="yLocal"></div>':'<p>'+e(r.desc)+'</p>'+row(link('查阅来源 ↗',encodeURI(r.url))+(r.m===3?nav('round','圆运动图读'):r.m===1?nav('atlas','对读针灸图谱'):r.k==='r0'?btn('legacy',0,'打开针灸课'):''))+preview(r))+
+ pop(e(r.title),'<div class="yBox">'+b+(r.file?'<div id="yLocal"></div>':'<p>'+e(r.desc)+'</p>'+row((r.url.includes('646dbb3b0100ot98')?link('阅读同题专访 ↗','https://www.sohu.com/a/636079397_121124793')+link('原转载页 · 维护中 ↗',encodeURI(r.url)):link('查阅来源 ↗',encodeURI(r.url)))+(r.m===3?nav('round','圆运动图读'):r.m===1?nav('atlas','对读针灸图谱'):r.k==='r0'?btn('legacy',0,'打开针灸课'):''))+preview(r))+
  block('版本档案',fields(parts(r))+levels())+note('资料供学术研究。请勿根据历史医案自行针刺或使用方药。')+'</div>');
  if(r.file)viewFile(r);if(r.clip)bindCaption(r);if(r.url===jVideo)bindInterview()
 }
@@ -2398,7 +2471,7 @@ function stats(){
 }
 async function saveList(){
  await folio.ready;
- const payload={date,clinical:caseFiles.map(x=>({...x,section:caseShelves[x.g],index:caseSources[Number(x.g>=3)]})),reports,interviews,school,interviewSource:jVideo,platformCollection:jouCollection,missingByTopic:gaps.map((items,i)=>({name:names[i],items})),networkEpisodes:reels.flatMap(({title,bv,count})=>Array.from({length:count},(_,i)=>({title,episode:i+1,url:'https://www.bilibili.com/video/'+bv+'/?p='+(i+1),status:'原盘与逐句字幕待核',localDraft:folio.drafts.has('platform-'+bv+'-'+(i+1))}))),scope:'书目及线索，未取得原始出版物',chapterLinks:chapterMap.map(({t,sourceTitle,unclear,group,url,parallel,alt})=>({title:t,sourceTitle,unclear,parallel,alt,group:sectionsY[group],url})),catalog:recs.map(r=>({title:r.title,url:r.url,fields:Object.fromEntries(parts(r).map(([k,v])=>[k,v||'尚待核实']))})),missing:people.map(([name,,,gap])=>({name,gap})),legacy:subjects.map(s=>({name:s.title,records:s.rows,books:s.books,source:s.refs.map(r=>src[r]),grade:'E · 原盘待核'})),images:scholar.points.map(p=>[p.code,p.title,p.part,refUrl(p)])};
+ const payload={date,clinical:caseFiles.map(x=>({...x,section:caseShelves[x.g],index:caseSources[Number(x.g>=3)]})),reports,interviews,school,interviewSource:jVideo,platformCollection:jouCollection,missingByTopic:gaps.map((items,i)=>({name:names[i],items})),supplementalClips:extraClips,numberingGaps:sourceGaps,networkEpisodes:reels.flatMap(({title,bv,count,id})=>Array.from({length:count},(_,i)=>({title,episode:i+1,sourceLabel:sourceGaps[id]?numbered(id,i+1):null,url:'https://www.bilibili.com/video/'+bv+'/?p='+(i+1),status:'原盘与逐句字幕待核',localDraft:folio.drafts.has('platform-'+bv+'-'+(i+1))}))),scope:'书目及线索，未取得原始出版物',chapterLinks:chapterMap.map(({t,sourceTitle,unclear,group,url,parallel,alt})=>({title:t,sourceTitle,unclear,parallel,alt,group:sectionsY[group],url})),catalog:recs.map(r=>({title:r.title,url:r.url,fields:Object.fromEntries(parts(r).map(([k,v])=>[k,v||'尚待核实']))})),missing:people.map(([name,,,gap])=>({name,gap})),legacy:subjects.map(s=>({name:s.title,records:s.rows,books:s.books,source:s.refs.map(r=>src[r]),grade:'E · 原盘待核'})),images:scholar.points.map(p=>[p.code,p.title,p.part,refUrl(p)])};
  let a=document.createElement('a');a.download='医易宝典-典藏清单-'+date+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
 }
 
@@ -2583,6 +2656,7 @@ async function onTap(ev){
  if(k==='classQ')return openChild(j,true,true);
  if(k==='jyBoth'||k==='jySingle')return comparePeng(j,k==='jyBoth');
  if(k==='report'||k==='watchQ')return openChild(j,k==='watchQ');
+ if(k==='extra')return showExtra(j);
  if(k==='episodeY'){let [id,i]=v.split('-').map(Number);if(film[id]&&i>=0&&i<film[id][1])return show(id,i);return}
  if(k==='selectsrc'){srcFilter=j;return go('sources')}
  if(k==='fitJ'){const big=$('#journey').dataset.zoom!=='yes';$('#journey').dataset.zoom=big?'yes':'no';zoomInterview(big);b.textContent=big?'适合窗口':'放大选题';return}
