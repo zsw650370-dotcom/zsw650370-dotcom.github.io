@@ -256,7 +256,8 @@ function stage(s,atPage,docNumber,position){
  if(document.getElementById){
   box.insertAdjacentHTML('beforeend',folio.panel());
   folio.mount(box.querySelector('.fc'),{title:s.title+(source?' · 备选片段':' · 第 '+p+' 集'),clip:[0,source?yt:bv,source?1:p]},t=>{
-   const next=new URL(url);next.searchParams.set(source?'start':'t',Math.floor(t));box.querySelector('iframe').src=next.href;
+   const next=new URL(url);next.searchParams.set(source?'start':'t',Math.floor(t));const player=box.querySelector('iframe');
+   if(player)player.src=next.href;else say('请先重新加载网络视频。')
   })
  }
  function move(i){if(i<0||i>=total)return;page=i;put(slot,page);if(s.id===19){docIndex=page;openDoc()}else record(entryNow());openPlayer()}
@@ -1269,7 +1270,7 @@ function mount(){
 function empty(){
  $('#skOut').innerHTML='<div class="skIntro"><h3>常用学习词条</h3><div class="skRow">'+choices(hot)+'</div><p>支持简繁体、别名、全拼与首字母。可输入“胃痛但没有反酸”排除无关内容。对比两首方剂时，先将一条原文加入对比，再搜索另一首方剂。</p><h3>浏览馆藏</h3><div class="skRow">'+['经络','穴位','方剂','本草','医案','视频','原文','练习'].map(v=>chip(v)).join('')+'</div></div>'+coverage()
 }
-function coverage(){return '<details class="skCover"><summary>检索范围 · 24 个专题 / 744 篇章节目录 / 270 道练习</summary><p>古籍正文 '+corpusCount+' / 6　·　课程整理稿 '+transCount+' / 6　·　本机字幕 '+localCount+' 份　·　已打开的分章正文 '+offline+' 篇</p><p>六种古籍来自殆知阁电子转录本，按原文件行号定位，保留校注及可能的识别误差。网络整理稿按需下载，本机匹配。外站医案和未读取的章节仅检索目录，不能据此确认内容。</p><p>搜索词不随请求发给资料站。外部链接和语音服务另受提供方规则约束。原版已核验、自动转写或 AI 归纳须有证据才标示。</p></details>'}
+function coverage(){return '<details class="skCover"><summary>检索范围 · 24 个专题 / 744 篇章节目录 / 270 道练习</summary><p>古籍正文 '+corpusCount+' / 6　·　课程整理稿 '+transCount+' / 6　·　本机字幕 '+localCount+' 份　·　校订稿 '+folio.drafts.size+' 份　·　已打开的分章正文 '+offline+' 篇</p><p>六种古籍来自殆知阁电子转录本，按原文件行号定位，保留校注及可能的识别误差。网络整理稿按需下载，本机匹配。外站医案和未读取的章节仅检索目录，不能据此确认内容。</p><p>搜索词不随请求发给资料站。外部链接和语音服务另受提供方规则约束。原版已核验、自动转写或 AI 归纳须有证据才标示。</p></details>'}
 function start(s,opt={}){
  s=s.trim().slice(0,240);if(tab!==6){tag=0;group=0;tab=6;q.value=s;state.raw='';draw();window.scrollTo?.(0,0)}
  else run(s,opt)
@@ -1284,7 +1285,7 @@ async function run(raw,opt={}){
  if(a.urgent){state.compare=[];results=[];paint();return}
  if(get('lookupRemember',false)&&!opt.restore){put('lookupLog',unique([s,...get('lookupLog',[])]).slice(0,20));$('#skHistory').innerHTML=historyBox()}
  const out=$('#skOut');out.innerHTML='<p class="skLoading" role="status">正在查阅目录、古籍与本机字幕…</p>';
- await Promise.all([classics(),localSubs()]);
+ await Promise.all([classics(),localSubs(),folio.ready]);
  if(n!==serial||!out.isConnected)return;
  results=rank(a);paint();
  if(transCount<6&&!opt.noRemote){
@@ -1574,10 +1575,15 @@ const folio=(()=>{
  }
  function unmount(){if(job){job.stop();job=null}}
 
- async function mount(root,rec,seek,video=null,mediaFile=null){
+ async function readFile(file){
+  const b=await file.arrayBuffer();let s=new TextDecoder().decode(b);if(s.includes('�'))s=new TextDecoder('gb18030').decode(b);
+  return {text:s,list:validate(s)}
+ }
+ async function mount(root,rec,seek,video=null,mediaFile=null,initial=null){
   if(!root||!document.getElementById)return;
   const sel=q=>root.querySelector('[data-fc="'+q+'"]'),msg=t=>sel('msg').textContent=t;
   let key=keyFor(rec),name=rec.title,original='',sourceKind='人工听写',start=null,end=null,cues=[],temp='',tracker;
+  let pendingTime=null;
   const selected=targetCue?.key===key?targetCue:null;
   if(selected)targetCue=null;
   let observer=new MutationObserver(()=>{if(root.isConnected)return;observer.disconnect();tracker?.();if(temp)URL.revokeObjectURL(temp);if(job?.root===root)unmount()});
@@ -1590,15 +1596,20 @@ const folio=(()=>{
    review.innerHTML='<div class="fcMeta">'+esc(sourceKind)+' · '+cues.length+' 句 · 有字幕时间 '+clock(stat.span)+(stat.overlaps?' · '+stat.overlaps+' 处重叠':'')+(video?.duration&&stat.last>video.duration+.1?' · 末句超出影音长度':'')+'</div><input type="search" placeholder="搜索本段字幕" aria-label="搜索本段字幕"><div class="fcLines"></div>';
    let f=review.querySelector('input'),p=review.querySelector('.fcLines');
    function list(){
-    const q=scholar.norm(f.value.trim());
-    p.innerHTML=cues.map((c,i)=>!q||scholar.norm(c.line).includes(q)?'<button type="button" data-line="'+i+'"><time>'+stamp(c.start,true)+'</time><span>'+esc(c.line)+'</span></button>':'').join('')||'没有匹配字幕'
+    const q=cleanText(f.value);
+    p.innerHTML=cues.map((c,i)=>!q||cleanText(c.line).includes(q)?'<button type="button" data-line="'+i+'"><time>'+stamp(c.start,true)+'</time><span>'+esc(c.line)+'</span></button>':'').join('')||'没有匹配字幕'
    }
    list();f.oninput=list;
    p.onclick=e=>{let b=e.target.closest('[data-line]');if(!b)return;
     const t=cues[+b.dataset.line].start;
     p.querySelector('.active')?.classList.remove('active');b.classList.add('active');
-    if(video){video.currentTime=t;video.play().catch(()=>msg('请按播放键继续'))}
-    else if(seek)seek(t);else msg('请先选择对应影音。')
+    if(video){
+     const node=video;
+     node.dataset.cueSeek='yes';
+     if(Number.isFinite(node.duration)&&t>=node.duration)return msg('所选时间超出影音长度，请核对字幕和文件。');
+     node.currentTime=t;node.play().catch(()=>msg('已定位 '+stamp(t,true)+'，请按播放键继续。'))
+    }
+    else if(seek)seek(t);else {pendingTime=t;msg('已定位 '+stamp(t,true)+'，选择对应的本机影音后将跳到此处。')}
    };
    tracker?.();
    if(video){
@@ -1624,17 +1635,25 @@ const folio=(()=>{
    catch{msg('本机存储不可用，本次临时保留。请导出字幕。')}
   };
   const okReplace=()=>!editor.value.trim()||confirm('替换当前字幕工作稿？请先导出需要保留的版本。');
+  const importText=async data=>{original=data.text;sourceKind='本机导入 · 未核';editor.value=format(data.list);await write()};
   sel('save').onclick=attempt(write);
   sel('file').onchange=attempt(async ev=>{
    const file=ev.target.files[0];ev.target.value='';if(!file||!okReplace())return;
-   const b=await file.arrayBuffer();let s=new TextDecoder().decode(b);if(s.includes('�'))s=new TextDecoder('gb18030').decode(b);
-   let list=validate(s);original=s;sourceKind='本机导入 · 未核';editor.value=format(list);await write()
+   const data=await readFile(file);if(root.isConnected)await importText(data)
   });
   if(sel('media'))sel('media').onchange=ev=>{
    let f=ev.target.files[0];if(!f)return;
    if(temp)URL.revokeObjectURL(temp);mediaFile=f;temp=URL.createObjectURL(f);sel('player').innerHTML='<video playsinline controls preload="metadata"></video>';
    video=sel('player').querySelector('video');video.src=temp;video.onerror=()=>msg('当前浏览器无法播放这个格式。可改用 WAV 或 MP3 音轨。');
-   if(cues.length)display()
+   if(cues.length)display();
+   const node=video;
+   node.onloadedmetadata=()=>{
+    if(node!==video||!root.isConnected)return;
+    display();
+    if(pendingTime===null)return;
+    if(pendingTime>=node.duration)return msg('所选时间超出影音长度，请检查是否为同一个文件。');
+    node.currentTime=pendingTime;msg('已定位 '+stamp(pendingTime,true)+'，按播放键开始复听。');pendingTime=null
+   }
   };
   const updateRange=()=>{sel('range').textContent=(start===null?'待取起点':stamp(start,true))+' — '+(end===null?'待取终点':stamp(end,true))};
   for(let id of ['a','b'])sel(id).onclick=()=>{if(!video)return msg('先选择本机影音文件。');if(id==='a')start=video.currentTime;else end=video.currentTime;updateRange()};
@@ -1649,7 +1668,7 @@ const folio=(()=>{
   sel('clear').onclick=attempt(async()=>{
    if(!confirm('从此浏览器删除本条校订记录和导入稿？设备原文件不受影响。'))return;
    if(typeof indexedDB!=='undefined')try{await query(s=>s.delete(key))}catch{msg('存储不可用，未能删除。');return}
-   tracker?.();drafts.delete(key);editor.value=original='';cues=[];review.replaceChildren();sourceKind='人工听写';msg('已删除本条校订记录。')
+   tracker?.();pendingTime=null;drafts.delete(key);editor.value=original='';cues=[];review.replaceChildren();sourceKind='人工听写';msg('已删除本条校订记录。')
   });
   sel('asr').onclick=attempt(async()=>{
    if(!mediaFile)throw Error('请先添加本机影音。');
@@ -1676,12 +1695,19 @@ const folio=(()=>{
     msg('正在加载本机识别组件及中文模型…');worker.postMessage(pcm,[pcm.buffer])
    }catch{if(!cancel){stop();msg('音轨无法解码或内存不足。请选较短的 WAV、MP3 或浏览器支持的影音。')}}
   })
+  if(initial)await attempt(()=>importText(initial))()
  }
- function find(needle){
-  let q=scholar.norm(needle).trim();if(q.length<2)return [];
-  let hits=[];for(let r of drafts.values())for(let c of r.cues){if(scholar.norm(c.line).includes(q)){hits.push({r,c});if(hits.length>=16)return hits}}return hits
+ const cleanText=t=>scholar.norm(t).replace(/[\s，。！？、；：,.!?“”「」]/g,'');
+  function find(needle){
+  const q=cleanText(needle);if(q.length<2)return [];
+  let hits=[];
+  for(const r of drafts.values())r.cues.forEach((c,i)=>{
+   const at=cleanText(c.line).indexOf(q);
+   if(at>=0)hits.push({r,c,i,at})
+  });
+  return hits
  }
- return {focus:(key,i)=>targetCue={key,i},mount,panel,keyFor,drafts,ready,find,format,validate,measure,shift,makeCues,download,unmount}
+ return {readFile,focus:(key,i)=>targetCue={key,i},mount,panel,keyFor,drafts,ready,find,format,validate,measure,shift,makeCues,download,unmount}
 })();
 
 const vault=(()=>{
@@ -1869,7 +1895,7 @@ const note=s=>'<p class="ySmall">'+s+'</p>';
 const block=(title,s)=>'<section class="ySection"><h3>'+title+'</h3>'+s+'</section>';
 const title=(text,sub)=>'<div class="yHead"><div><small>'+intro+'</small><h2>'+e(text)+'</h2><p>'+e(sub)+'</p></div>'+nav('all','全馆目录')+'</div>';
 const keyMap={clinical:'临床文献',captions:'字幕工坊',reports:'跟诊心得',interviews:'访谈分题',gaps:'逐项查缺',sources:'原站与影音',pengtoc:'圆运动篇目',masters:'名家馆',medicine:'中医馆',atlas:'经络穴位馆',round:'圆运动馆',yi:'易学馆',archive:'原版典藏馆',stats:'典藏进度中心',all:'全馆目录',practice:'识穴练习',desk:'我的原件'};
-const catalog=()=>'<div class="yGrid">'+targets.map((v,i)=>nav(v,collections[i])).join('')+dirs.map(([id,n])=>nav(id,n)).join('')+nav('sources','原站与影音')+nav('pengtoc','圆运动篇目')+nav('desk','我的原件')+'</div>';
+const catalog=()=>'<div class="yGrid">'+targets.map((v,i)=>nav(v,collections[i])).join('')+dirs.map(([id,n])=>nav(id,n)).join('')+nav('sources','原站与影音')+nav('captions','字幕工坊')+nav('clinical','临床文献')+nav('pengtoc','圆运动篇目')+nav('desk','我的原件')+'</div>';
 const ids=['ni','zhou','li','peng','wang'];
 let page='masters',marked=get('vault-mark',{}),stars=get('vault-star',{}),ac=get('vault-skill',{}),cache=[],screen='all',cho=[],views=[],imgs={},activeMedia=[],selectedTab='skin',compare=[],roundMode=0;
 function bar(){
@@ -1877,7 +1903,7 @@ function bar(){
  const list=[['t0','首页'],['masters','名家馆'],['medicine','中医馆'],['atlas','经络穴位馆'],['round','圆运动馆'],['yi','易学馆'],['t6','智能检索'],['all','全馆目录']];
  $('#nav').innerHTML=list.map(([v,l])=>nav(v,l,tab===9?simple===v:v==='t'+tab)).join('');
  let root=$('#yHome');root.hidden=!(tab===0&&!group&&!q.value);
- root.innerHTML=root.hidden?'':'<div class="yStrip">'+people.map(([n,s],i)=>'<button data-yi="go" data-val="'+ids[i]+'"><strong>'+n+'</strong><small>'+s+'</small></button>').join('')+'</div>'+row(nav('t2','藏书阁')+nav('t1','影音馆')+nav('sources','原站与影音')+nav('clinical','临床文献')+nav('t5','医案馆')+nav('archive','原版典藏馆')+nav('stats','典藏进度')+nav('t8','学力测评')+nav('t7','我的学习'));
+ root.innerHTML=root.hidden?'':'<div class="yStrip">'+people.map(([n,s],i)=>'<button data-yi="go" data-val="'+ids[i]+'"><strong>'+n+'</strong><small>'+s+'</small></button>').join('')+'</div>'+row(nav('t2','藏书阁')+nav('t1','影音馆')+nav('sources','原站与影音')+nav('clinical','临床文献')+nav('t5','医案馆')+nav('archive','原版典藏馆')+nav('stats','典藏进度')+nav('t8','学力测评')+nav('t7','我的学习')+nav('captions','字幕工坊'));
  if(tab===0&&!group)$('#heading').textContent='倪海厦 · 学科总览';
  
  if(tab===9){$('#heading').textContent=keyMap[page]||'名家馆';render()}
@@ -2063,11 +2089,31 @@ function openChild(i,j,lesson=false){
  (j?folio.panel():'')+'</div>');
  if(j&&document.getElementById)bindCaption(x)
 }
+function episodeGrid(){
+ let total=0,withDraft=0;
+ const cards=reels.map(({title,id,bv,count})=>{
+  let saved=0;
+  const buttons=Array.from({length:count},(_,i)=>{
+   const found=folio.drafts.has('platform-'+bv+'-'+(i+1));
+   if(found)saved++;
+   return btn('episodeY',id+'-'+i,(i+1)+(found?' · 稿':''),found)
+  });
+  total+=count;withDraft+=saved;
+  return '<details data-reel="'+id+'"><summary>'+e(title)+' · '+count+' 集 · 已存稿 '+saved+'</summary><div class="ysIndex">'+buttons.join('')+'</div></details>'
+ });
+ return block('原有网络分集 · '+total,note('按平台合集去重。带「稿」的 '+withDraft+' 集已有本机校订稿，另有 '+(total-withDraft)+' 集未存稿。存稿不代表字幕完整，原盘和逐句内容仍需核对。')+row(nav('captions','字幕工坊'))+cards.join(''))
+}
+function refreshEpisodes(){
+ const root=$('#fcEpisodes');if(!root||tab!==9||page!=='gaps')return;
+ const opened=Array.from(root.querySelectorAll('details[open]'),x=>x.dataset.reel);
+ root.innerHTML=episodeGrid();
+ for(const x of root.querySelectorAll('details'))x.open=opened.includes(x.dataset.reel)
+}
 function gapPage(){
  return title('逐项查缺','各馆按原件、版本、影音和归属逐项登记。编号只对应公开目录，未用转载数量推算原件完整度。')+dirNav()+
  row(btn('export','','导出全部目录与缺件'))+block('缺页与待核录像',row(btn('report',57,'汉唐 · 058 缺页')+nav('interviews','访谈分题'))+note('以下选题仅有原站位置，尚缺可独立播放的对应片段。')+row(interviews.map((x,i)=>x.clip?'':btn('watchQ',i,x.title)).join('')))+
  gaps.map((rows,m)=>block(names[m]+'　·　'+recs.filter(r=>r.m===m).length+' 条档案',rows.map(([t,d,g])=>'<div class="ysGap">'+nav(g,t)+'<span>'+e(d)+'</span></div>').join(''))).join('')+
- block('原有网络分集 · '+reels.reduce((a,b)=>a+b.count,0),note('按平台合集去重。选择集号可检查播放器和已有文字稿，分集尚缺原盘映射及逐句核对。')+reels.map(({title,id,count})=>'<details><summary>'+e(title)+' · '+count+' 集</summary><div class="ysIndex">'+Array.from({length:count},(_,i)=>btn('episodeY',id+'-'+i,i+1)).join('')+'</div></details>').join(''))+
+ '<div id="fcEpisodes">'+episodeGrid()+'</div>'+
  block('访谈及网络片段',row(nav('interviews','周左宇分题'))+library(streaming.filter(r=>r.clip)))+
  block('已找到参校题名 · 仍缺铅印原页',row(chapterMap.filter(c=>c.unclear).map(c=>btn('pageY',c.i,c.t)).join(''))+nav('pengtoc','核对圆运动目录'))
 }
@@ -2149,20 +2195,33 @@ function captionRoom(){
  return title('字幕工坊','导入、打轴与逐句校读。保存后可在原播放器恢复，或在全站检索中按原文查找。')+
  '<div class="yyLead"><small>个人校订　/　仅存本机</small><h3>边听边校，保留初稿</h3>'+
  note('本机影音可逐句定位、听写或尝试自动识别。外站片段可配对已有字幕，定位取决于平台。自动转写不计入已核验字幕。')+
- row(btn('captionFile','','选择本机影音')+nav('interviews','口述访谈')+nav('gaps','按集选课')+nav('sources','各馆影音')+nav('desk','我的原件'))+'</div>'+
+ row(btn('captionFile','','选择本机影音')+btn('subOnly','','仅导入字幕')+nav('interviews','口述访谈')+nav('gaps','按集选课')+nav('sources','各馆影音')+nav('desk','我的原件'))+'</div>'+
  block('已保存的校订稿','<div id="fcList">'+captionList()+'</div>')+
  block('收录口径',note('字幕时长按时间段并集计算，重叠只算一次。未自动补写空缺和听不清的语句。清除浏览器数据会删除校订记录，请保留导出件。'))
+}
+function subOnly(){
+ pop('仅导入字幕','<div class="yBox"><p>可先校对字幕，再选择匹配的影音复听。每次导入都会新建一份校订稿。</p><input id="fcOnly" type="file" accept=".srt,.vtt" aria-label="选择字幕文件"><p role="status" id="fcError"></p></div>');
+ $('#fcOnly').onchange=async ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  const error=$('#fcError');ev.target.value='';
+  try{
+   const initial=await folio.readFile(f);
+   if(!error.isConnected||!dialog.open)return;
+   renderPersonal({k:'caption-'+Date.now()+'-'+Math.random().toString(36).slice(2),title:f.name},null,initial)
+  }catch(err){error.textContent=err.message}
+ }
 }
 function fileDraft(){
  pop('选择本机影音','<div class="yBox"><p>只读取本次选择的文件，影音本身不会存入工坊。重新选择同一文件可以继续校对。</p><input id="fcNew" type="file" accept="audio/*,video/*" aria-label="选择影音"></div>');
  $('#fcNew').onchange=ev=>{let f=ev.target.files[0];if(f)renderPersonal({k:'personal-'+f.name+'-'+f.size+'-'+f.lastModified,title:f.name},f)}
 }
-function renderPersonal(x,f){
+function renderPersonal(x,f,initial){
  pop(e(x.title),'<div class="yBox">'+(f?'<video id="fcMovie" playsinline controls preload="metadata" src="'+e(localURL(f))+'"></video>':'')+folio.panel(!!f)+'</div>');
- let r=$('#inside .fc');r.open=true;folio.mount(r,x,null,f?$('#fcMovie'):null,f)
+ let r=$('#inside .fc');r.open=true;folio.mount(r,x,null,f?$('#fcMovie'):null,f,initial)
 }
-function openDraft(key){
- let item=folio.drafts.get(key);if(!item)return;
+async function openDraft(key){
+ if(key.startsWith('local-')&&!cache.some(r=>r.k===key))await localReady;
+ let item=folio.drafts.get(key);if(!item)return say('这条校订稿已移除，请重新检索。');
  for(let [i,x] of interviews.entries())if(folio.keyFor(x)===key)return openChild(i,true);
  for(let [i,x] of school.entries())if(folio.keyFor(x)===key)return openChild(i,true,true);
  let r=[...recs,...cache].find(x=>folio.keyFor(x)===key);
@@ -2175,10 +2234,26 @@ function openDraft(key){
  }
  renderPersonal({k:key,title:item.title})
 }
-function captionHits(a){
+let cuePage=0,cueQuery='';
+function captionHits(a,pageNo){
  if(a.urgent||a.excludes?.length)return '';
- let hits=folio.find(a.raw);if(!hits.length)return '';
- return block('本机校订稿 · 未核',row(hits.map(({r,c})=>btn('draftAt',JSON.stringify([r.key,r.cues.indexOf(c)]),r.title+' · '+clock(c.start)+'　'+c.line.slice(0,66))).join('')))
+ const hits=folio.find(a.raw);
+ if(pageNo===undefined&&cueQuery!==a.raw)cuePage=0;
+ cueQuery=a.raw;
+ if(!hits.length)return '';
+ const size=16,pages=Math.ceil(hits.length/size);
+ cuePage=Math.min(pages-1,Math.max(0,pageNo??cuePage));
+ const list=hits.slice(cuePage*size,(cuePage+1)*size).map(({r,c,i,at})=>{
+  const label=c.line.length<=74?c.line:(at>24?'…':'')+c.line.slice(Math.max(0,at-24),at+50)+(at+50<c.line.length?'…':'');
+  return btn('draftAt',JSON.stringify([r.key,i]),r.title+' · '+clock(c.start)+'　'+label)
+ }).join('');
+ const pager=pages>1?row((cuePage?btn('cuePage',cuePage-1,'上一页'):'')+'<span>第 '+(cuePage+1)+' / '+pages+' 页</span>'+(cuePage+1<pages?btn('cuePage',cuePage+1,'下一页'):'')):'';
+ return '<div id="fcResults" class="yBox">'+block('本机校订稿 · '+hits.length+' 句待核',row(list)+pager)+'</div>'
+}
+function refreshCues(n){
+ const area=$('#fcResults');if(!area||tab!==6)return;
+ area.outerHTML=captionHits(scholar.analyze(cueQuery),n);
+ if(n!==undefined)$('#fcResults')?.scrollIntoView({block:'start'})
 }
 function preview(r){
  if(r.url.endsWith('/studentcase.htm')||r.url.endsWith('/study21.htm'))return row(nav('clinical','按篇查阅'))+openSource(r.url,r.title);
@@ -2242,6 +2317,7 @@ function dbOpen(){
 async function privateStore(op){
  const db=await dbOpen();return new Promise((ok,no)=>{const tx=db.transaction('archive',op?'readwrite':'readonly'),s=tx.objectStore('archive'),r=op?op(s):s.getAll();tx.oncomplete=()=>ok(r?.result);tx.onabort=()=>no(tx.error)})
 }
+let localReady;
 async function initLocal(){
  try{cache=await privateStore();if(cache.length&&tab===9&&!dialog.open&&['desk','stats','archive',...ids].includes(page))render()}catch{}
 }
@@ -2274,7 +2350,7 @@ function viewFile(r){
  let media=$('#yPlayer');if(!media)return;
  if(document.getElementById){media.insertAdjacentHTML('afterend',folio.panel(true));folio.mount($('#inside .fc'),r,null,media,r.file)}
  const sub=cache.find(f=>f.m===r.m&&captionFile(f)&&stem(f.file)===stem(r.file)),cues=sub?parseSub(sub.text):[];
- let last=-1;media.onloadedmetadata=()=>{if(Number.isFinite(media.duration)){r.duration=media.duration;privateStore(s=>s.put(r)).catch(()=>{});let x=get('yTime'+r.k,0);if(x>0&&x<media.duration)media.currentTime=x}};
+ let last=-1;media.onloadedmetadata=()=>{if(Number.isFinite(media.duration)){r.duration=media.duration;privateStore(s=>s.put(r)).catch(()=>{});let x=get('yTime'+r.k,0);if(!media.dataset.cueSeek&&x>0&&x<media.duration)media.currentTime=x}};
  $('#ySubs').innerHTML=cues.length?'<div class="yReading">'+cues.map((c,i)=>'<button data-yi="seek" data-val="'+i+'" data-at="'+c.start+'">'+clock(c.start)+'　'+e(c.line)+'</button>').join('')+'</div>':note('尚未匹配同名的有效时间轴，无法精确定位。');
  media.ontimeupdate=()=>{let t=media.currentTime;if(Math.floor(t)%5===0)put('yTime'+r.k,t);let i=cues.findIndex(c=>t>=c.start&&t<c.end);if(i!==last){$('#ySubs button.active')?.classList.remove('active');$('#ySubs [data-val="'+i+'"]')?.classList.add('active');last=i}}
 }
@@ -2320,8 +2396,9 @@ function stats(){
  dirNav()+block('站内资源 · 分项统计',fields([['临床文献',caseFiles.length+' 项原站索引，含复诊、汇编与来函，和其他目录可能交叉'],['本机字幕校订',folio.drafts.size+' 份，均不计入原版核验'],['汉唐学员心得',reports.length+' 个编号 · '+unavailable.length+' 项缺页'],['周左宇访谈',interviews.length+' 题 · '+replayed.length+' 个平台片段 '+platformTime(replayed)+' · 母带与字幕未核'],['周左宇课堂线索',school.length+' 个平台片段 '+platformTime(school)+' · 讲师及期次待核'],['既有资料',subjects.length+' 个专题 · '+chapters.length+' 篇分章索引 · '+assessmentRows.length+' 道原有题'],['新增影音',streaming.length+' 条外站入口（含访谈、分集及片段） · 未取得母带'],['圆运动校对本',chapterMap.length+' 条外部篇目定位 · 不计为独立原书'],['古籍正文',classicGzip.length+' 部电子转录，页数未核'],['影音',tracks.size+' 组外部播放器目录 · '+eps+' 个分集索引，未核总时长'],['本机已读时长元数据',clock(localDuration)+' · 只计已打开并读取时长的个人音视频'],['逐段核验字幕','尚未核实覆盖时长与比例 · 个人导入 '+subs.length+' 份时间轴文件'],['诊疗日记',caseNum+' 条目录，未逐篇核实病例数'],['穴位图谱',scholar.points.length+' 穴 · 两种视图 · '+Object.values(plates).flat().length+' 张经脉分区图'],['专项练习',scholar.points.length*4+' 道按图谱字段生成，未经逐题人工审核']]))+
  block('逐馆缺件',people.map(([n,,,g],m)=>'<p>'+nav(ids[m],n)+'　'+g+'</p>').join(''))+block('待核实清单',library(verified))
 }
-function saveList(){
- const payload={date,clinical:caseFiles.map(x=>({...x,section:caseShelves[x.g],index:caseSources[Number(x.g>=3)]})),reports,interviews,school,interviewSource:jVideo,platformCollection:jouCollection,missingByTopic:gaps.map((items,i)=>({name:names[i],items})),networkEpisodes:reels.flatMap(({title,bv,count})=>Array.from({length:count},(_,i)=>({title,episode:i+1,url:'https://www.bilibili.com/video/'+bv+'/?p='+(i+1),status:'原盘与逐句字幕待核'}))),scope:'书目及线索，未取得原始出版物',chapterLinks:chapterMap.map(({t,sourceTitle,unclear,group,url,parallel,alt})=>({title:t,sourceTitle,unclear,parallel,alt,group:sectionsY[group],url})),catalog:recs.map(r=>({title:r.title,url:r.url,fields:Object.fromEntries(parts(r).map(([k,v])=>[k,v||'尚待核实']))})),missing:people.map(([name,,,gap])=>({name,gap})),legacy:subjects.map(s=>({name:s.title,records:s.rows,books:s.books,source:s.refs.map(r=>src[r]),grade:'E · 原盘待核'})),images:scholar.points.map(p=>[p.code,p.title,p.part,refUrl(p)])};
+async function saveList(){
+ await folio.ready;
+ const payload={date,clinical:caseFiles.map(x=>({...x,section:caseShelves[x.g],index:caseSources[Number(x.g>=3)]})),reports,interviews,school,interviewSource:jVideo,platformCollection:jouCollection,missingByTopic:gaps.map((items,i)=>({name:names[i],items})),networkEpisodes:reels.flatMap(({title,bv,count})=>Array.from({length:count},(_,i)=>({title,episode:i+1,url:'https://www.bilibili.com/video/'+bv+'/?p='+(i+1),status:'原盘与逐句字幕待核',localDraft:folio.drafts.has('platform-'+bv+'-'+(i+1))}))),scope:'书目及线索，未取得原始出版物',chapterLinks:chapterMap.map(({t,sourceTitle,unclear,group,url,parallel,alt})=>({title:t,sourceTitle,unclear,parallel,alt,group:sectionsY[group],url})),catalog:recs.map(r=>({title:r.title,url:r.url,fields:Object.fromEntries(parts(r).map(([k,v])=>[k,v||'尚待核实']))})),missing:people.map(([name,,,gap])=>({name,gap})),legacy:subjects.map(s=>({name:s.title,records:s.rows,books:s.books,source:s.refs.map(r=>src[r]),grade:'E · 原盘待核'})),images:scholar.points.map(p=>[p.code,p.title,p.part,refUrl(p)])};
  let a=document.createElement('a');a.download='医易宝典-典藏清单-'+date+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
 }
 
@@ -2433,6 +2510,7 @@ function render(){
  '<div class="yPeople">'+people.map(([n,s,d],i)=>'<button data-yi="go" data-val="'+ids[i]+'"><small>〇'+'一二三四五'[i]+'　/　'+s+'</small><strong>'+n+'</strong><p>'+d+'</p><em>查看档案　↗</em></button>').join('')+'</div>'+row(nav('archive','原版典藏馆')+nav('stats','典藏进度中心')):p==='all'?title('全馆目录','选择馆藏或学习工具。')+catalog()+mNav()+nav('t3','原文手记'):p==='clinical'?caseRoom():p==='captions'?captionRoom():p==='gaps'?gapPage():p==='reports'||p==='interviews'?shelfPage(p):p==='sources'?newSources():p==='pengtoc'?pengtoc():p==='archive'?archive():p==='stats'?stats():p==='desk'?desk():p==='round'?circle():p==='medicine'?title('中医馆','选读人纪课程、针灸图谱与各家著作。')+row(nav('atlas','经络穴位馆')+nav('round','圆运动馆')+nav('t5','医案馆'))+course(subjects.filter(s=>s.id<=4||[16,17,18].includes(s.id)))+block('名家书目及文献',library(recs.filter(r=>r.m>0&&r.m<4))):p==='yi'?title('易学馆','天纪专题与道家奇门的档案分开编目。仅作传统文化研究。')+course(subjects.filter(s=>s.group==='天纪'||s.id===12))+row(nav('wang','王凤麟馆'))+block('奇门与六壬开课公告',library(readIds(4))):p==='practice'?practice():pointPage(nowPoint());
  root.innerHTML='<section class="yBox">'+html+'</section>';
  if(p==='clinical'&&document.getElementById)$('#caseWord').oninput=ev=>{caseQuery=ev.target.value;$('#caseRows').innerHTML=caseResults()};
+ if(p==='gaps'&&document.getElementById)folio.ready.then(refreshEpisodes);
  if(p==='captions'&&document.getElementById)folio.ready.then(()=>{if(page==='captions'&&$('#fcList'))$('#fcList').innerHTML=captionList()});
  if((p==='reports'||p==='interviews')&&document.getElementById)wireShelf(p==='interviews');
  if(p==='pengtoc'&&document.getElementById){
@@ -2497,9 +2575,11 @@ async function onTap(ev){
   b.setAttribute('aria-pressed',obj[j]);b.textContent=star?(obj[j]?'取消收藏':'收藏本篇'):(obj[j]?'取消已读':'标为已读');
   return
  }
+ if(k==='cuePage')return refreshCues(j);
  if(k==='draftAt'){let [key,index]=JSON.parse(v);folio.focus(key,index);return openDraft(key)}
  if(k==='draft')return openDraft(v);
  if(k==='captionFile')return fileDraft();
+ if(k==='subOnly')return subOnly();
  if(k==='classQ')return openChild(j,true,true);
  if(k==='jyBoth'||k==='jySingle')return comparePeng(j,k==='jyBoth');
  if(k==='report'||k==='watchQ')return openChild(j,k==='watchQ');
@@ -2559,10 +2639,10 @@ async function onTap(ev){
  if(k==='page')return compareEdit(j)
 }
 if(document.getElementById){
- document.addEventListener('click',onTap);dialog.addEventListener('close',()=>{if(!dialog.open){if(tab===9&&['clinical','captions','stats'].includes(page))render();$('#yyView')?.replaceChildren();$('#inside .yyRead')?.remove();closeMedia()}});
+ document.addEventListener('click',onTap);dialog.addEventListener('close',()=>{if(!dialog.open){if(tab===9&&['clinical','captions','stats'].includes(page))render();if(tab===6)refreshCues();if(tab===9&&page==='gaps')refreshEpisodes();$('#yyView')?.replaceChildren();$('#inside .yyRead')?.remove();closeMedia()}});
  if(valid(location.hash.slice(1))){tab=9;page=location.hash.slice(1)}
  window.addEventListener('hashchange',()=>{let v=location.hash.slice(1);if(valid(v))go(v,true);else if(!v&&tab===9)changeTab(0)});
- initLocal()
+ localReady=initLocal()
 }
 return {setPage,extras,go,assoc,openCase,caseFiles,caseShelves,captionHits,clinicalHits,comparePeng,school,replayed,reports,interviews,reels,gaps,openChild,tocMatches,chapterMap,streaming,cross,task,delta,people,recs,render,packs,plates}
 })();
