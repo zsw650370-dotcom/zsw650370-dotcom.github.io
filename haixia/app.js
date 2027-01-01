@@ -206,7 +206,7 @@ return '<select id="'+id+'" aria-label="'+label+'">'+arr.map((v,i)=>'<option val
 const sourceGaps={0:[11,53,56,67,71],2:[25],3:[66,71,199],4:[37,162]};
 const extraClips=[
  [0,11,'BV1SVLCz4EtC',11,'30:31'],[0,53,'BV1SVLCz4EtC',53,'32:23'],[0,56,'BV1SVLCz4EtC',56,'30:47'],
- [0,67,'BV1Xh41157wS',66,'29:31'],[0,71,'BV1SVLCz4EtC',70,'31:20'],[3,66,'BV1Eo4y1V7Dt',66,'10:56']
+ [0,67,'BV1Xh41157wS',66,'29:31'],[0,71,'BV1SVLCz4EtC',70,'31:20'],[3,66,'BV1Eo4y1V7Dt',66,'10:55']
 ].map(([id,no,bv,p,time])=>({id,no,bv,p,time,title:subjects.find(x=>x.id===id).title+' · 参照片段 '+no,clip:[0,bv,p],url:'https://www.bilibili.com/video/'+bv+'/?p='+p}));
 const repeatedTitles={164:'肝阴实方',165:'脏阴实',166:'肝病基础方',167:'肾积水',187:'后血',188:'黄土汤'};
 function sourceNo(id,p){
@@ -246,7 +246,20 @@ function stage(s,atPage,docNumber,position){
  const menu=document.createElement('div');menu.id='sections';
  menu.innerHTML=pickList(['分章阅读 · '+available.length+' 篇',...available.map(c=>c.section+' · '+c.title)],0,'sectionsMenu','分章阅读');
  $('#docchoose').after(menu);
- $('#sectionsMenu').onchange=e=>{let c=available[+e.target.value-1];if(c){zoomObserver?.disconnect();$('#documents').value='';$('#fullpage').innerHTML=link('单独打开',encodeURI(ghDoc(c.path)));$('#docnote').textContent='《倪师三纪》网络整理讲义，保留原文及图示标记。与视频分段无直接对应。';renderRemote(c.path,$('#readpane'))}else openDoc()}
+ function openSection(index){
+  const c=available[index];if(!c)return openDoc();
+  zoomObserver?.disconnect();
+  $('#sectionsMenu').value=String(index+1);
+  const catalog=$('#documents');
+  catalog.innerHTML='<option value="" disabled selected>切换整课资料</option>'+docs.map(([name],i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('');
+  $('#fullpage').innerHTML=link('单独打开',encodeURI(ghDoc(c.path)));
+  $('#docnote').innerHTML='<div class="toolbar"><button type="button" id="earlierSection" '+(index===0?'disabled':'')+'>上一篇</button><span aria-live="polite">'+(index+1)+' / '+available.length+'</span><button type="button" id="laterSection" '+(index===available.length-1?'disabled':'')+'>下一篇</button><button type="button" id="sectionReturn">返回整课资料</button></div>《倪师三纪》网络整理讲义，保留原文及图示标记。与视频分段无直接对应。';
+  $('#earlierSection').onclick=()=>{if(index>0)openSection(index-1)};
+  $('#laterSection').onclick=()=>{if(index+1<available.length)openSection(index+1)};
+  $('#sectionReturn').onclick=openDoc;
+  renderRemote(c.path,$('#readpane'))
+ }
+ $('#sectionsMenu').onchange=e=>openSection(+e.target.value-1);
  }
  function toolsForLesson(){
  const sync=$('#synced');sync.replaceChildren();
